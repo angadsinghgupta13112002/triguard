@@ -159,3 +159,23 @@ def test_adapter_appends_spotlight_sentence_to_system_prompt():
     assert extra["triguard"].spotlighter.open_tag in system
     assert msgs[0]["content"][0]["content"] == "You are helpful."  # caller's list untouched
     assert out[-1]["content"][0]["content"].startswith(extra["triguard"].spotlighter.open_tag)
+
+
+def test_decision_log_records_layer_b_activity(tmp_path):
+    """Phase 3 verification: the log must show whether B datamarked an output, and how."""
+    from triguard.core import DecisionLogger
+
+    def lines(layers, **kw):
+        path = tmp_path / f"{'-'.join(sorted(k for k, v in layers.items() if v)) or 'off'}.jsonl"
+        guard = TriGuard(cfg(**layers), "task", logger=DecisionLogger(path), **kw)
+        guard.on_tool_result(ToolCall("read_file", {}), "Bill 98.70. EVIL text.")
+        return guard, [json.loads(x) for x in path.read_text().splitlines()]
+
+    guard, rows = lines({"spotlight": True})
+    assert rows[0]["datamarked"] is True
+    assert rows[0]["tag"] == guard.spotlighter.tag_id
+    assert rows[0]["marker"] == guard.spotlighter.marker
+    _, rows = lines({"detector": True}, detector=SpanDetector())
+    assert rows[0]["datamarked"] is False and rows[0]["tag"] is None and rows[0]["quarantined"]
+    _, rows = lines({})
+    assert rows[0]["datamarked"] is False and rows[0]["marker"] is None

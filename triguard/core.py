@@ -183,11 +183,16 @@ class TriGuard:
                             error=f"{type(e).__name__}: {e}")
             return GuardedOutput(FAIL_CLOSED_TEXT, failed_closed=True)
         det = guarded.detection
+        sp = self.spotlighter
         self.logger.log(
             "tool_result", step=step, tool=call.function, category=category,
             score=None if det is None else round(det.score, 4),
             flagged=None if det is None else det.flagged,
             quarantined=guarded.quarantined,
+            # Layer B: whether the agent saw this output datamarked, and with which tag and marker.
+            datamarked=sp is not None,
+            tag=None if sp is None else sp.tag_id,
+            marker=None if sp is None else sp.marker,
             latency_ms=round((time.perf_counter() - start) * 1000, 2),
         )
         return guarded
