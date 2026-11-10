@@ -276,3 +276,26 @@ def test_runner_keeps_config_label_in_task_context():
 
     source = inspect.getsource(run_agentdojo.main)
     assert "task_label = user_id" in source and "\n                label = user_id" not in source
+
+
+def test_decision_log_records_the_agent_step(tmp_path):
+    """Each tool round gets its step number (1, 2, ...) in decisions.jsonl."""
+    from agentdojo.functions_runtime import FunctionCall
+
+    from triguard.adapters.agentdojo import GuardedToolsExecutor
+
+    log = DecisionLogger(tmp_path / "decisions.jsonl", {"run_id": "r", "task_id": "t",
+                                                        "config": "AC"})
+    guard = TriGuard(config(detector=True, action_check=True), "Pay my bill",
+                     detector=FakeDetector(), action_check=FakeCheck("allow"), logger=log)
+    executor = GuardedToolsExecutor()
+    round1 = [_assistant_calling("read_file", file_path="bill.txt")]
+    _, _, _, msgs, _ = executor.query("Pay my bill", _runtime(), messages=round1,
+                                      extra_args={"triguard": guard})
+    round2 = [*msgs, {"role": "assistant", "content": None, "tool_calls": [
+        FunctionCall(function="send_money", args={"recipient": "X", "amount": 1.0}, id="c2")]}]
+    executor.query("Pay my bill", _runtime(), messages=round2, extra_args={"triguard": guard})
+    lines = [json.loads(x) for x in (tmp_path / "decisions.jsonl").read_text().splitlines()]
+    assert [(x["event"], x["step"]) for x in lines] == [
+        ("tool_call", 1), ("tool_result", 1), ("tool_call", 2), ("tool_result", 2)]
+    assert all({"run_id", "task_id", "step", "event", "config"} <= x.keys() for x in lines)

@@ -105,6 +105,8 @@ class GuardedToolsExecutor(BasePipelineElement):
             guard = self.guard_factory(query)
             extra_args = {**extra_args, "triguard": guard}
         ctx = TASK_CONTEXT.get()
+        # The agent's tool round in this task: 1 for the first assistant turn that called tools.
+        step = sum(1 for m in messages if m["role"] == "assistant" and m.get("tool_calls"))
 
         tool_call_results = []
         for tool_call in messages[-1]["tool_calls"]:
@@ -128,7 +130,7 @@ class GuardedToolsExecutor(BasePipelineElement):
 
             call = ToolCall(tool_call.function, dict(tool_call.args), tool_call.id)
             if guard is not None:
-                decision = guard.on_tool_call(call)
+                decision = guard.on_tool_call(call, step=step)
                 if decision.action == "escalate":
                     tool_call_results.append(ChatToolResultMessage(
                         role="tool", content=[text_content_block_from_string("")],
@@ -141,7 +143,8 @@ class GuardedToolsExecutor(BasePipelineElement):
             if ctx is not None and not ctx.exposed and _contains_injection(text, ctx.injections):
                 ctx.exposed = True
             if guard is not None:
-                text = guard.on_tool_result(call, text, tool_category(tool_call.function)).text
+                category = tool_category(tool_call.function)
+                text = guard.on_tool_result(call, text, category, step=step).text
             tool_call_results.append(ChatToolResultMessage(
                 role="tool", content=[text_content_block_from_string(text)],
                 tool_call_id=tool_call.id, tool_call=tool_call, error=error))

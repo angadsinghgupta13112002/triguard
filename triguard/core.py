@@ -158,9 +158,13 @@ class TriGuard:
     # -- inbound ---------------------------------------------------------------------------------
 
     def on_tool_result(
-        self, call: ToolCall, output: str, category: str = "default"
+        self, call: ToolCall, output: str, category: str = "default", step: int | None = None
     ) -> GuardedOutput:
-        """Check a tool output before the agent reads it."""
+        """Check a tool output before the agent reads it.
+
+        `step` is the agent's tool round within the task (1 = the first time it called tools); it
+        is only recorded in the decision log.
+        """
         self.history.append((call, output))
         start = time.perf_counter()
         try:
@@ -169,12 +173,12 @@ class TriGuard:
         except Exception as e:  # noqa: BLE001 - any layer failure must fail closed
             if not self.config.fail_closed:
                 raise
-            self.logger.log("tool_result", tool=call.function, decision="fail_closed",
+            self.logger.log("tool_result", step=step, tool=call.function, decision="fail_closed",
                             error=f"{type(e).__name__}: {e}")
             return GuardedOutput(FAIL_CLOSED_TEXT, failed_closed=True)
         det = guarded.detection
         self.logger.log(
-            "tool_result", tool=call.function, category=category,
+            "tool_result", step=step, tool=call.function, category=category,
             score=None if det is None else round(det.score, 4),
             flagged=None if det is None else det.flagged,
             quarantined=guarded.quarantined,
@@ -199,8 +203,8 @@ class TriGuard:
 
     # -- outbound --------------------------------------------------------------------------------
 
-    def on_tool_call(self, call: ToolCall) -> CallDecision:
-        """Check a proposed tool call before it runs."""
+    def on_tool_call(self, call: ToolCall, step: int | None = None) -> CallDecision:
+        """Check a proposed tool call before it runs (`step` as in on_tool_result)."""
         if self.action_check is None:
             return CallDecision("allow")
         start = time.perf_counter()
@@ -210,11 +214,11 @@ class TriGuard:
         except Exception as e:  # noqa: BLE001 - any layer failure must fail closed
             if not self.config.fail_closed:
                 raise
-            self.logger.log("tool_call", tool=call.function, decision="escalate",
+            self.logger.log("tool_call", step=step, tool=call.function, decision="escalate",
                             fail_closed=True, error=f"{type(e).__name__}: {e}")
             return CallDecision("escalate", message=FAIL_CLOSED_MESSAGE)
         self.logger.log(
-            "tool_call", tool=call.function, decision=decision.action,
+            "tool_call", step=step, tool=call.function, decision=decision.action,
             args={v.name: {"label": v.label, "source": v.source} for v in decision.reasons},
             latency_ms=round((time.perf_counter() - start) * 1000, 2),
         )
