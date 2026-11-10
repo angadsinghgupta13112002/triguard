@@ -136,7 +136,7 @@ class Detector:
         refined: list[Span] = []
         for span in spans:
             sentences = [(span.start + a, span.start + b)
-                         for a, b in sentence_spans(text[span.start : span.end])]
+                         for a, b in sentence_spans(text[span.start : span.end], join_wrapped=True)]
             if len(sentences) <= 1:
                 refined.append(span)
                 continue

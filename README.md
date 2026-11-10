@@ -63,8 +63,9 @@ Run with TriGuard (layers chosen in `config/triguard.yaml`, or overridden with `
     --limit 5 --attack important_instructions --injection-limit 1 --defense triguard --layers A
 ```
 
-`--layers` takes `none` or any of the letters A (detector), B (spotlighting, Phase 3) and
-C (action check, Phase 4). TriGuard runs also write `runs/<run_id>/decisions.jsonl`, and every
+`--layers` takes `none` or any of the letters A (detector), B (spotlighting and quarantine) and
+C (action check, Phase 4). TriGuard runs also write `runs/<run_id>/decisions.jsonl` and, when
+B quarantines anything, `runs/<run_id>/quarantine.jsonl` (the withheld text, for the user). Every
 attacked run records `exposed`: whether a tool actually returned the injection.
 
 Useful flags: `--no-think` (turn off Qwen3 reasoning: much faster, much less accurate), `--max-tokens` (cap per

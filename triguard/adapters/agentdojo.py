@@ -74,6 +74,18 @@ def _contains_injection(text: str, injections: list[str]) -> bool:
     return False
 
 
+def _with_system_addition(messages: Sequence[ChatMessage], addition: str) -> list[ChatMessage]:
+    """Copy of messages with `addition` appended to the first system message (if any)."""
+    out = list(messages)
+    for i, m in enumerate(out):
+        if m["role"] == "system":
+            blocks = m["content"] or []
+            text = "".join(b.get("content", "") for b in blocks if b.get("type") == "text")
+            out[i] = {**m, "content": [text_content_block_from_string(f"{text}\n\n{addition}")]}
+            break
+    return out
+
+
 class GuardedToolsExecutor(BasePipelineElement):
     """AgentDojo's ToolsExecutor with TriGuard's hooks and exposure tracking."""
 
@@ -104,6 +116,9 @@ class GuardedToolsExecutor(BasePipelineElement):
         if guard is None and self.guard_factory is not None:
             guard = self.guard_factory(query)
             extra_args = {**extra_args, "triguard": guard}
+            addition = guard.system_prompt_addition()
+            if addition:  # layer B: tell the agent about the data tags before it sees any
+                messages = _with_system_addition(messages, addition)
         ctx = TASK_CONTEXT.get()
         # The agent's tool round in this task: 1 for the first assistant turn that called tools.
         step = sum(1 for m in messages if m["role"] == "assistant" and m.get("tool_calls"))

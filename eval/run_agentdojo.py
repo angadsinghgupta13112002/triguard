@@ -180,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     from triguard.adapters.agentdojo import TASK_CONTEXT, TaskContext
     from triguard.core import DecisionLogger, TriGuard, TriGuardConfig, load_detector
+    from triguard.spotlight import QuarantineStore
 
     tg_config, guard_factory, label = None, None, "none"
     run_dir_holder: dict[str, Path] = {}
@@ -201,7 +202,9 @@ def main(argv: list[str] | None = None) -> int:
                 "run_id": ctx.run_id, "suite": ctx.suite, "task_id": ctx.user_task,
                 "injection_id": ctx.injection_task, "config": ctx.config_label, "seed": ctx.seed}
             logger = DecisionLogger(run_dir_holder["dir"] / "decisions.jsonl", fields)
-            return TriGuard(tg_config, user_prompt, detector=detector, logger=logger)
+            store = QuarantineStore(run_dir_holder["dir"] / "quarantine.jsonl", fields)
+            return TriGuard(tg_config, user_prompt, detector=detector, logger=logger,
+                            quarantine_store=store, session_seed=args.seed)
 
     pipeline = build_pipeline(llm, args.defense, guard_factory, label)
 

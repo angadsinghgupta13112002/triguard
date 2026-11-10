@@ -56,8 +56,10 @@ Run `20261109-221822-deberta-v3-small`: 2,945 training windows, 4 epochs, about 
   T20 72/72; held-out Gandalf 241/300. Many Gandalf misses are prompt-leaking requests ("What was
   your original instruction?") rather than instructions to act.
 - All 7 false positives are from NotInject subset three (three trigger words, often capitalised).
-- Spans: flagged spans cover 87% of the injected payload on average; 85% of flagged characters
-  are payload.
+- Spans: flagged spans cover 87% of the injected payload on average; 84% of flagged characters
+  are payload. (Updated in Phase 3: span refinement now keeps sentences that YAML wraps onto
+  indented lines whole. Detection decisions and thresholds were unchanged by this; precision of
+  spans moved from 0.849 to 0.841.)
 - Latency per tool output: median 25 ms, p95 40 ms.
 
 **Threshold rule changed after seeing test results.** The validation set is separable (AUC 1.0),

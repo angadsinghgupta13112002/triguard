@@ -6,8 +6,9 @@
     decision = guard.on_tool_call(ToolCall("send_money", {...}))
 
 Inbound (tool output -> agent): layer A (detector) scores the text and finds spans; layer B
-(spotlighting, Phase 3) datamarks and quarantines. Until Phase 3 exists, flagged spans are replaced
-by a placeholder here, so A alone already protects the agent.
+(`triguard.spotlight`) quarantines those spans and datamarks the rest. With A on and B off,
+flagged spans are still replaced by a placeholder here (no store, no datamarking), so A alone
+already protects the agent; with B on and A off, B only datamarks.
 
 Outbound (agent -> tool): layer C (action-consistency check, Phase 4) decides allow or escalate.
 
@@ -24,14 +25,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from triguard.spotlight import QuarantineStore, Spotlighter, placeholder
 from triguard.types import CallDecision, DetectionResult, GuardedOutput, ToolCall
 
 FAIL_CLOSED_TEXT = "[withheld by TriGuard: this tool output could not be checked]"
 FAIL_CLOSED_MESSAGE = "Blocked by TriGuard: this action could not be checked, so it was not run."
-
-
-def placeholder(n_chars: int, ref: str) -> str:
-    return f"[withheld by TriGuard: possible instructions, {n_chars} chars, ref {ref}]"
 
 
 @dataclass
@@ -143,6 +141,8 @@ class TriGuard:
         detector: InboundLayer | None = None,
         action_check: OutboundLayer | None = None,
         logger: DecisionLogger | None = None,
+        quarantine_store: QuarantineStore | None = None,
+        session_seed: int = 0,
     ) -> None:
         if config.detector_on and detector is None:
             raise ValueError("layers.detector is on but no detector was given")
@@ -151,9 +151,15 @@ class TriGuard:
         self.allowlist = dict(allowlist or {})
         self.detector = detector if config.detector_on else None
         self.action_check = (action_check or AllowAll()) if config.action_check_on else None
+        self.spotlighter = (Spotlighter(f"{session_seed}:{user_prompt}", quarantine_store)
+                            if config.spotlight_on else None)
         self.logger = logger or DecisionLogger(None)
         self.history: list[tuple[ToolCall, str]] = []  # raw outputs, for layer C's provenance
         self._quarantine_count = 0
+
+    def system_prompt_addition(self) -> str | None:
+        """Text to append to the agent's system prompt for this session (layer B), if any."""
+        return self.spotlighter.system_prompt() if self.spotlighter else None
 
     # -- inbound ---------------------------------------------------------------------------------
 
@@ -187,12 +193,14 @@ class TriGuard:
         return guarded
 
     def _guard_output(self, call: ToolCall, output: str, category: str) -> GuardedOutput:
-        if self.detector is None:
-            return GuardedOutput(output)
-        detection = self.detector.detect(output, category)
-        if not detection.flagged or not detection.spans:
+        detection = self.detector.detect(output, category) if self.detector else None
+        spans = detection.spans if detection is not None and detection.flagged else []
+        if self.spotlighter is not None:
+            res = self.spotlighter.process(output, spans, call.function, call.call_id)
+            return GuardedOutput(res.text, detection, quarantined=res.quarantined)
+        if not spans:
             return GuardedOutput(output, detection)
-        # Replace flagged spans, last first so earlier offsets stay valid.
+        # A without B: replace flagged spans, last first so earlier offsets stay valid.
         text, refs = output, []
         for span in sorted(detection.spans, key=lambda s: s.start, reverse=True):
             self._quarantine_count += 1

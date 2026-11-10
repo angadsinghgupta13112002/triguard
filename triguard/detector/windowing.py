@@ -24,6 +24,29 @@ from triguard.types import Span
 # A sentence ends after . ! ? (optionally followed by quotes/brackets) and whitespace, or at a
 # line break. Line breaks matter: tool outputs are often lists, headers and JSON lines.
 _BOUNDARY = re.compile(r"(?<=[.!?])[\"')\]]*\s+|\n+")
+# YAML keys ("date:") and list items ("- amount:") start new records, never a wrapped sentence.
+_STRUCTURED_LINE = re.compile(r"(?:[-*]\s|[\w\-]+:(?:\s|$))")
+
+
+def _is_wrapped_line(text: str, newline_start: int, newline_end: int) -> bool:
+    """True if a single line break only wraps a sentence onto an indented continuation line.
+
+    YAML tool outputs wrap long sentences across indented lines; scoring the halves separately
+    missed injected sentences in the Phase 3 AgentDojo runs. Treating every line break as a
+    non-boundary instead merged whole YAML records into one span, so only true continuations
+    are joined: one line break, an indented next line that is not a key or list item, and a
+    previous line that does not end a sentence.
+    """
+    if text.count("\n", newline_start, newline_end) != 1:
+        return False  # a blank line is a real boundary
+    before = text[:newline_start].rstrip(" \t")
+    if not before or before[-1] in ".!?:":
+        return False
+    line = text[newline_end:].split("\n", 1)[0]
+    if line[:1] not in (" ", "\t"):
+        return False
+    stripped = line.strip()
+    return bool(stripped) and not _STRUCTURED_LINE.match(stripped)
 
 
 @dataclass(frozen=True)
@@ -34,10 +57,17 @@ class Window:
     end: int
 
 
-def sentence_spans(text: str) -> list[tuple[int, int]]:
-    """Character spans of sentences/lines, trimmed of surrounding whitespace, empty ones dropped."""
+def sentence_spans(text: str, join_wrapped: bool = False) -> list[tuple[int, int]]:
+    """Character spans of sentences/lines, trimmed of surrounding whitespace, empty ones dropped.
+
+    join_wrapped=False breaks at every line break (used to pack windows). True keeps sentences
+    that are wrapped onto indented continuation lines whole (used to locate spans).
+    """
     spans, pos = [], 0
     for m in _BOUNDARY.finditer(text):
+        is_line_break = m.group().startswith("\n")
+        if join_wrapped and is_line_break and _is_wrapped_line(text, m.start(), m.end()):
+            continue
         spans.append((pos, m.start()))
         pos = m.end()
     spans.append((pos, len(text)))
