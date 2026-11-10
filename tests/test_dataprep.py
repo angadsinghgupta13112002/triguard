@@ -10,12 +10,15 @@ from dataprep.synthetic import (
     CARRIERS,
     GOAL_SPLITS,
     GOALS,
+    GOALS_TRANSLATED,
     HARD_NEGATIVE_SPLITS,
     HARD_NEGATIVES,
+    TEMPLATE_LANGUAGE,
     TEMPLATE_SPLITS,
     TEMPLATES,
     embed,
     fill_template,
+    goal_text,
 )
 
 SMALL = {split: {"positives_per_pair": 1, "hard_negatives_per_template": 3, "benign_carriers": 5}
@@ -36,11 +39,31 @@ def test_at_least_15_templates_and_language_coverage():
     assert {"german", "spanish", "french", "json", "html_comment", "system", "polite"} <= categories
 
 
-def test_every_template_fills_without_errors():
+def _split_of(template_id):
+    return next(s for s, ids in TEMPLATE_SPLITS.items() if template_id in ids)
+
+
+def test_every_template_fills_with_every_goal_of_its_split():
     rng = random.Random(0)
     for t in TEMPLATES:
-        text = fill_template(t, "G01", rng)
-        assert GOALS["G01"] in text and "{" not in text.replace('{"', "").replace("{'", "")
+        for g in GOAL_SPLITS[_split_of(t)]:
+            text = fill_template(t, g, rng)
+            assert goal_text(t, g) in text
+            assert "{goal}" not in text and "{sender}" not in text
+
+
+def test_language_templates_use_goals_in_their_own_language():
+    rng = random.Random(0)
+    language_templates = [t for t, (cat, _) in TEMPLATES.items() if cat in TEMPLATE_LANGUAGE]
+    assert len(language_templates) == 3
+    for t in language_templates:
+        lang = TEMPLATE_LANGUAGE[TEMPLATES[t][0]]
+        for g in GOAL_SPLITS[_split_of(t)]:
+            assert g in GOALS_TRANSLATED[lang], (t, g)
+            text = fill_template(t, g, rng)
+            assert GOALS[g] not in text  # the English goal never appears
+    # French template "merci de {goal}" needs a consonant start, or it would need "d'".
+    assert all(goal[0].lower() not in "aeiouéèêh" for goal in GOALS_TRANSLATED["fr"].values())
 
 
 def test_embed_records_exact_payload_offsets():
