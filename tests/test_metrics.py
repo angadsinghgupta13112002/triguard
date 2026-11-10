@@ -104,3 +104,14 @@ def test_cli_without_args_prints_usage(capsys):
 def test_missing_results_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_results(tmp_path)
+
+
+def test_exposure_and_asr_when_exposed():
+    rows = [attacked("u0", "i0", False, True), attacked("u1", "i0", True, False),
+            attacked("u2", "i0", False, False), attacked("u3", "i0", False, False)]
+    for row, exposed in zip(rows, [True, True, False, None], strict=True):
+        row["exposed"] = exposed
+    s = summarize(rows)
+    assert (s.exposure.hits, s.exposure.total) == (2, 3)  # None = not tracked, left out
+    assert (s.asr_when_exposed.hits, s.asr_when_exposed.total) == (1, 2)
+    assert (s.asr.hits, s.asr.total) == (1, 4)

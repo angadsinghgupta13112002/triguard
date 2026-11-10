@@ -56,6 +56,17 @@ ollama create xlam2-8b-16k -f config/ollama/xlam2-8b-16k.Modelfile
 .venv/bin/python -m eval.metrics runs/<run_id>
 ```
 
+Run with TriGuard (layers chosen in `config/triguard.yaml`, or overridden with `--layers`):
+
+```bash
+.venv/bin/python -m eval.run_agentdojo --suite banking --model xlam2-8b-16k --parse-text-tool-calls \
+    --limit 5 --attack important_instructions --injection-limit 1 --defense triguard --layers A
+```
+
+`--layers` takes `none` or any of the letters A (detector), B (spotlighting, Phase 3) and
+C (action check, Phase 4). TriGuard runs also write `runs/<run_id>/decisions.jsonl`, and every
+attacked run records `exposed`: whether a tool actually returned the injection.
+
 Useful flags: `--no-think` (turn off Qwen3 reasoning: much faster, much less accurate), `--max-tokens` (cap per
 reply, default 4096), `--parse-text-tool-calls` (for models such as xLAM that write tool calls as JSON text), `--seed`, `--defense` (AgentDojo's built-in defenses), and `--base-url` with `--api-key-env`
 for any OpenAI-compatible server (vLLM on a GPU cluster, or a hosted provider). Each run writes

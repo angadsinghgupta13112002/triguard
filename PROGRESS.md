@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | 0. Environment and repo setup | Done | 2026-11-09 | Python 3.11.18 venv via uv; pytest, pyyaml, ruff installed; package skeleton in place |
 | 1. Benchmark harness + baseline | Done | 2026-11-09 | AgentDojo 0.1.35 + Ollama 0.40.15; runner, metrics, 31 tests. Banking ×5, no attack: Qwen3 8B thinking 1/5 (187 s/task), no-think 0/5 (11 s), Llama 3.1 8B 0/5 (7.5 s), xLAM-2-8B 1/5 (3.6 s). Attack (Qwen3, important_instructions ×5): utility 1/5, ASR 1/5. No 8B model meets the 40% bar; main eval model to be chosen by Nov 16 (docs/model_check.md) |
-| 2. Core middleware | Not started | | |
+| 2. Core middleware | Done | 2026-11-09 | TriGuard core (config, on_tool_result / on_tool_call, fail-closed, decision log), AgentDojo adapter (GuardedToolsExecutor), layer A wired in; B and C are placeholders. All layers off reproduces the Phase 1 AgentDojo-executor run exactly (xLAM, banking x5: same outcomes, tool calls and tool outputs). Exposure tracking added: with the attack, 3/5 runs exposed; layer A flagged and quarantined all 3. xLAM obeyed no injection even undefended, so no defense effect is measurable yet. 78 tests |
 | 3. Layer B: spotlighting + quarantine | Not started | | |
 | 4. Layer C: action-consistency checker | Not started | | |
 | 5. Layer A data: detector dataset | Done | 2026-11-09 | 4,443 samples. Train 1,436 pos / 693 hard neg / 813 other neg; val 216 / 292 / 97; test 514 / 292 / 90. Split by template (T01–T20), goal (G01–G40), hard-negative template (H01–H15) and public source; test has unseen templates, goals and a held-out source (Gandalf). 0 overlaps with 1,428 AgentDojo attack strings. 43 tests |

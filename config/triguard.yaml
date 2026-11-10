@@ -1,3 +1,12 @@
+# TriGuard configuration. Layer B (spotlight) arrives in Phase 3, layer C in Phase 4.
+# The detector section is written by `python -m triguard.detector.train`.
+layers:
+  detector: true
+  spotlight: false
+  action_check: false
+fail_closed: true
+layer_timeout_s: 10.0
+log_dir: runs/
 detector:
   model: checkpoints/20261109-221822-deberta-v3-small
   window_tokens: 256

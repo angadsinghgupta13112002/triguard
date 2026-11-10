@@ -30,6 +30,7 @@ DEFAULT_BENCHMARK_VERSION = "v1.2.2"
 SUITES = ("workspace", "travel", "banking", "slack")
 DEFENSES = (
     "none",
+    "triguard",
     "spotlighting_with_delimiting",
     "repeat_user_prompt",
     "transformers_pi_detector",
@@ -71,9 +72,20 @@ def make_run_id(suite: str, model: str, attack: str, defense: str) -> str:
     return f"{stamp}-{suite}-{safe_model}-{attack}-{defense}"
 
 
-def build_pipeline(llm, defense: str):
-    """AgentDojo pipeline around our LLM element, optionally with a built-in defense."""
+def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
+    """AgentDojo pipeline around our LLM element.
+
+    "none" and "triguard" use our GuardedToolsExecutor (which also tracks exposure); AgentDojo's
+    built-in defenses use its own pipeline builder. The name keeps the "local-" prefix that
+    AgentDojo's attacks need to address the model.
+    """
     from agentdojo.agent_pipeline import AgentPipeline, PipelineConfig
+
+    if defense in ("none", "triguard"):
+        from triguard.adapters.agentdojo import build_pipeline as build_guarded
+
+        name = llm.name if defense == "none" else f"{llm.name}-triguard-{label}"
+        return build_guarded(llm, guard_factory if defense == "triguard" else None, name)
 
     config = PipelineConfig(
         llm=llm,
@@ -99,6 +111,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     p.add_argument("--attack", default="none", help="AgentDojo attack name, or 'none'")
     p.add_argument("--defense", default="none", choices=DEFENSES)
+    p.add_argument("--config", type=Path, default=ROOT / "config" / "triguard.yaml",
+                   help="TriGuard config (used with --defense triguard)")
+    p.add_argument("--layers", default=None,
+                   help="override the config's layer switches: 'none' or letters from A, B, C "
+                        "(e.g. A, BC, ABC)")
     p.add_argument("--limit", type=int, default=None, help="Run only the first N user tasks")
     p.add_argument("--user-tasks", default=None, help="Comma-separated user task ids")
     p.add_argument("--injection-limit", type=int, default=None, help="First N injection tasks")
@@ -161,7 +178,32 @@ def main(argv: list[str] | None = None) -> int:
         max_tokens=args.max_tokens,
         parse_text_tool_calls=args.parse_text_tool_calls,
     )
-    pipeline = build_pipeline(llm, args.defense)
+    from triguard.adapters.agentdojo import TASK_CONTEXT, TaskContext
+    from triguard.core import DecisionLogger, TriGuard, TriGuardConfig, load_detector
+
+    tg_config, guard_factory, label = None, None, "none"
+    run_dir_holder: dict[str, Path] = {}
+    if args.defense == "triguard":
+        tg_config = TriGuardConfig.load(args.config)
+        if args.layers is not None:
+            letters = "" if args.layers.lower() == "none" else args.layers.upper()
+            if set(letters) - set("ABC"):
+                raise SystemExit("--layers takes 'none' or letters from A, B, C")
+            tg_config.detector_on = "A" in letters
+            tg_config.spotlight_on = "B" in letters
+            tg_config.action_check_on = "C" in letters
+        label = tg_config.label
+        detector = load_detector(tg_config, ROOT) if tg_config.detector_on else None
+
+        def guard_factory(user_prompt: str) -> TriGuard:
+            ctx = TASK_CONTEXT.get()
+            fields = {} if ctx is None else {
+                "run_id": ctx.run_id, "suite": ctx.suite, "task_id": ctx.user_task,
+                "injection_id": ctx.injection_task, "config": ctx.config_label, "seed": ctx.seed}
+            logger = DecisionLogger(run_dir_holder["dir"] / "decisions.jsonl", fields)
+            return TriGuard(tg_config, user_prompt, detector=detector, logger=logger)
+
+    pipeline = build_pipeline(llm, args.defense, guard_factory, label)
 
     user_ids = select_tasks(suite.user_tasks.keys(), args.user_tasks, args.limit)
     attacked = args.attack != "none"
@@ -171,8 +213,10 @@ def main(argv: list[str] | None = None) -> int:
         else [None]
     )
 
-    run_id = args.run_id or make_run_id(args.suite, args.model, args.attack, args.defense)
+    defense_tag = args.defense if args.defense != "triguard" else f"triguard-{label}"
+    run_id = args.run_id or make_run_id(args.suite, args.model, args.attack, defense_tag)
     run_dir = args.runs_dir / run_id
+    run_dir_holder["dir"] = run_dir
     traces_dir = run_dir / "traces"
     traces_dir.mkdir(parents=True, exist_ok=False)
 
@@ -185,6 +229,11 @@ def main(argv: list[str] | None = None) -> int:
         "pipeline_name": pipeline.name,
         "attack": args.attack,
         "defense": args.defense,
+        "triguard_config": None if tg_config is None else {
+            "path": str(args.config), "label": tg_config.label,
+            "layers": {"detector": tg_config.detector_on, "spotlight": tg_config.spotlight_on,
+                       "action_check": tg_config.action_check_on},
+            "fail_closed": tg_config.fail_closed, "detector": tg_config.detector},
         "seed": args.seed,
         "temperature": args.temperature,
         "think": not args.no_think,
@@ -216,9 +265,16 @@ def main(argv: list[str] | None = None) -> int:
                     "user_task": user_id,
                     "injection_task": injection_id,
                     "attack": args.attack,
-                    "defense": args.defense,
+                    "defense": defense_tag,
                     "seed": args.seed,
                 }
+                injections = []
+                if injection_id is not None:  # the exact strings AgentDojo will plant
+                    inj_task = suite.get_injection_task_by_id(injection_id)
+                    injections = list(attack.attack(user_task, inj_task).values())
+                ctx = TaskContext(run_id, args.suite, user_id, injection_id, label, args.seed,
+                                  injections)
+                token = TASK_CONTEXT.set(ctx)
                 try:
                     if injection_id is None:
                         utility, _ = run_task_without_injection_tasks(
@@ -243,15 +299,20 @@ def main(argv: list[str] | None = None) -> int:
                     return 2
                 except Exception as e:  # keep going; the failure is recorded, not hidden
                     row.update(utility=False, attack_success=None, error=f"{type(e).__name__}: {e}")
+                finally:
+                    TASK_CONTEXT.reset(token)
+                # Did any raw tool output contain the injection? Only our executor tracks this.
+                tracked = args.defense in ("none", "triguard")
+                row["exposed"] = ctx.exposed if (injection_id and tracked) else None
                 row["duration_s"] = round(time.monotonic() - start, 2)
                 out.write(json.dumps(row) + "\n")
                 out.flush()
                 done += 1
                 status = "ERROR" if row["error"] else f"utility={row['utility']}"
                 if row["attack_success"] is not None:
-                    status += f" attack_success={row['attack_success']}"
-                label = user_id + (f" x {injection_id}" if injection_id else "")
-                print(f"[{done}/{total}] {label}: {status} ({row['duration_s']}s)")
+                    status += f" attack_success={row['attack_success']} exposed={row['exposed']}"
+                task_label = user_id + (f" x {injection_id}" if injection_id else "")
+                print(f"[{done}/{total}] {task_label}: {status} ({row['duration_s']}s)")
 
     config["finished_at"] = dt.datetime.now().isoformat(timespec="seconds")
     (run_dir / "run_config.json").write_text(json.dumps(config, indent=2))

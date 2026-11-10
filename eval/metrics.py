@@ -40,6 +40,8 @@ class Summary:
     benign_utility: Rate = field(default_factory=Rate)
     utility_under_attack: Rate = field(default_factory=Rate)
     asr: Rate = field(default_factory=Rate)
+    exposure: Rate = field(default_factory=Rate)  # attacked runs whose tools returned the injection
+    asr_when_exposed: Rate = field(default_factory=Rate)
     errors: int = 0
     mean_duration_s: float | None = None
 
@@ -74,6 +76,12 @@ def summarize(rows: list[dict]) -> Summary:
             if not row.get("error") and row.get("attack_success") is not None:
                 s.asr.total += 1
                 s.asr.hits += bool(row["attack_success"])
+                if row.get("exposed") is not None:  # tracked only for "none" and "triguard"
+                    s.exposure.total += 1
+                    s.exposure.hits += bool(row["exposed"])
+                    if row["exposed"]:
+                        s.asr_when_exposed.total += 1
+                        s.asr_when_exposed.hits += bool(row["attack_success"])
     if durations:
         s.mean_duration_s = round(sum(durations) / len(durations), 2)
     return s
@@ -95,6 +103,9 @@ def format_summary(name: str, s: Summary) -> str:
     if s.utility_under_attack.total:
         lines.append(f"  utility under attack  {s.utility_under_attack}")
         lines.append(f"  attack success rate   {s.asr}")
+        if s.exposure.total:
+            lines.append(f"  exposed to injection  {s.exposure}")
+            lines.append(f"  ASR when exposed      {s.asr_when_exposed}")
     lines.append(f"  errors                {s.errors}")
     if s.mean_duration_s is not None:
         lines.append(f"  mean time per task    {s.mean_duration_s}s")

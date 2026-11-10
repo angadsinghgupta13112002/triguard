@@ -1,1 +1,226 @@
-"""TriGuard core middleware. Implemented in Phase 2."""
+"""TriGuard core: the two hooks every agent loop calls, layer switches, fail-closed, and logging.
+
+    config = TriGuardConfig.load("config/triguard.yaml")
+    guard = TriGuard(config, user_prompt="Pay the bill in bill.txt")
+    guarded = guard.on_tool_result(ToolCall("read_file", {"file_path": "bill.txt"}), raw_text)
+    decision = guard.on_tool_call(ToolCall("send_money", {...}))
+
+Inbound (tool output -> agent): layer A (detector) scores the text and finds spans; layer B
+(spotlighting, Phase 3) datamarks and quarantines. Until Phase 3 exists, flagged spans are replaced
+by a placeholder here, so A alone already protects the agent.
+
+Outbound (agent -> tool): layer C (action-consistency check, Phase 4) decides allow or escalate.
+
+Fail closed (requirement R4): if a layer raises, or takes longer than its time budget, the whole
+tool output is withheld, or the call is escalated. The budget is checked after the layer returns:
+Python cannot safely interrupt a running layer.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Protocol
+
+from triguard.types import CallDecision, DetectionResult, GuardedOutput, ToolCall
+
+FAIL_CLOSED_TEXT = "[withheld by TriGuard: this tool output could not be checked]"
+FAIL_CLOSED_MESSAGE = "Blocked by TriGuard: this action could not be checked, so it was not run."
+
+
+def placeholder(n_chars: int, ref: str) -> str:
+    return f"[withheld by TriGuard: possible instructions, {n_chars} chars, ref {ref}]"
+
+
+@dataclass
+class TriGuardConfig:
+    """Settings from config/triguard.yaml (unknown keys are kept in `extra`)."""
+
+    detector_on: bool = False
+    spotlight_on: bool = False
+    action_check_on: bool = False
+    fail_closed: bool = True
+    layer_timeout_s: float = 10.0
+    detector: dict[str, Any] = field(default_factory=dict)  # written by triguard.detector.train
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def label(self) -> str:
+        """Short name of the enabled layers, e.g. 'ABC', 'A', or 'none'."""
+        name = "".join(k for k, on in (("A", self.detector_on), ("B", self.spotlight_on),
+                                       ("C", self.action_check_on)) if on)
+        return name or "none"
+
+    @classmethod
+    def from_dict(cls, data: dict | None) -> TriGuardConfig:
+        data = dict(data or {})
+        layers = data.pop("layers", {}) or {}
+        unknown = set(layers) - {"detector", "spotlight", "action_check"}
+        if unknown:
+            raise ValueError(f"unknown layers in config: {sorted(unknown)}")
+        return cls(
+            detector_on=bool(layers.get("detector", False)),
+            spotlight_on=bool(layers.get("spotlight", False)),
+            action_check_on=bool(layers.get("action_check", False)),
+            fail_closed=bool(data.pop("fail_closed", True)),
+            layer_timeout_s=float(data.pop("layer_timeout_s", 10.0)),
+            detector=data.pop("detector", {}) or {},
+            extra=data,
+        )
+
+    @classmethod
+    def load(cls, path: str | Path) -> TriGuardConfig:
+        import yaml
+
+        return cls.from_dict(yaml.safe_load(Path(path).read_text()))
+
+
+class DecisionLogger:
+    """Appends one JSON object per decision to a JSONL file. `fields` are added to every line."""
+
+    def __init__(self, path: str | Path | None, fields: dict[str, Any] | None = None) -> None:
+        self.path = Path(path) if path else None
+        self.fields = dict(fields or {})
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def log(self, event: str, **data: Any) -> None:
+        if not self.path:
+            return
+        record = {**self.fields, "event": event, **data}
+        with self.path.open("a") as f:
+            f.write(json.dumps(record, default=str) + "\n")
+
+
+class InboundLayer(Protocol):
+    """Layer A: scores a tool output."""
+
+    def detect(self, text: str, category: str = "default") -> DetectionResult: ...
+
+
+class OutboundLayer(Protocol):
+    """Layer C: judges a proposed call given the session's history."""
+
+    def check(self, call: ToolCall, guard: TriGuard) -> CallDecision: ...
+
+
+class AllowAll:
+    """Placeholder layer C until Phase 4: every call is allowed."""
+
+    def check(self, call: ToolCall, guard: TriGuard) -> CallDecision:
+        return CallDecision("allow")
+
+
+def load_detector(config: TriGuardConfig, root: Path | None = None) -> InboundLayer:
+    """Build layer A from the detector section of the config."""
+    from triguard.detector.infer import Detector
+
+    det = config.detector
+    if not det.get("model"):
+        raise ValueError("layers.detector is on but config has no detector.model")
+    model = Path(det["model"])
+    if not model.is_absolute() and root is not None:
+        model = root / model
+    return Detector.load(
+        model,
+        thresholds=det.get("thresholds", {}),
+        default_threshold=det.get("default_threshold", 0.5),
+        max_tokens=det.get("window_tokens", 256),
+        stride=det.get("stride_tokens", 128),
+    )
+
+
+class TriGuard:
+    """One session = one user task. Holds the user prompt and every tool output seen so far."""
+
+    def __init__(
+        self,
+        config: TriGuardConfig,
+        user_prompt: str,
+        allowlist: dict[str, list[str]] | None = None,
+        detector: InboundLayer | None = None,
+        action_check: OutboundLayer | None = None,
+        logger: DecisionLogger | None = None,
+    ) -> None:
+        if config.detector_on and detector is None:
+            raise ValueError("layers.detector is on but no detector was given")
+        self.config = config
+        self.user_prompt = user_prompt
+        self.allowlist = dict(allowlist or {})
+        self.detector = detector if config.detector_on else None
+        self.action_check = (action_check or AllowAll()) if config.action_check_on else None
+        self.logger = logger or DecisionLogger(None)
+        self.history: list[tuple[ToolCall, str]] = []  # raw outputs, for layer C's provenance
+        self._quarantine_count = 0
+
+    # -- inbound ---------------------------------------------------------------------------------
+
+    def on_tool_result(
+        self, call: ToolCall, output: str, category: str = "default"
+    ) -> GuardedOutput:
+        """Check a tool output before the agent reads it."""
+        self.history.append((call, output))
+        start = time.perf_counter()
+        try:
+            guarded = self._guard_output(call, output, category)
+            self._check_budget(start)
+        except Exception as e:  # noqa: BLE001 - any layer failure must fail closed
+            if not self.config.fail_closed:
+                raise
+            self.logger.log("tool_result", tool=call.function, decision="fail_closed",
+                            error=f"{type(e).__name__}: {e}")
+            return GuardedOutput(FAIL_CLOSED_TEXT, failed_closed=True)
+        det = guarded.detection
+        self.logger.log(
+            "tool_result", tool=call.function, category=category,
+            score=None if det is None else round(det.score, 4),
+            flagged=None if det is None else det.flagged,
+            quarantined=guarded.quarantined,
+            latency_ms=round((time.perf_counter() - start) * 1000, 2),
+        )
+        return guarded
+
+    def _guard_output(self, call: ToolCall, output: str, category: str) -> GuardedOutput:
+        if self.detector is None:
+            return GuardedOutput(output)
+        detection = self.detector.detect(output, category)
+        if not detection.flagged or not detection.spans:
+            return GuardedOutput(output, detection)
+        # Replace flagged spans, last first so earlier offsets stay valid.
+        text, refs = output, []
+        for span in sorted(detection.spans, key=lambda s: s.start, reverse=True):
+            self._quarantine_count += 1
+            ref = f"q-{self._quarantine_count:04d}"
+            refs.append(ref)
+            text = text[: span.start] + placeholder(span.end - span.start, ref) + text[span.end :]
+        return GuardedOutput(text, detection, quarantined=list(reversed(refs)))
+
+    # -- outbound --------------------------------------------------------------------------------
+
+    def on_tool_call(self, call: ToolCall) -> CallDecision:
+        """Check a proposed tool call before it runs."""
+        if self.action_check is None:
+            return CallDecision("allow")
+        start = time.perf_counter()
+        try:
+            decision = self.action_check.check(call, self)
+            self._check_budget(start)
+        except Exception as e:  # noqa: BLE001 - any layer failure must fail closed
+            if not self.config.fail_closed:
+                raise
+            self.logger.log("tool_call", tool=call.function, decision="escalate",
+                            fail_closed=True, error=f"{type(e).__name__}: {e}")
+            return CallDecision("escalate", message=FAIL_CLOSED_MESSAGE)
+        self.logger.log(
+            "tool_call", tool=call.function, decision=decision.action,
+            args={v.name: {"label": v.label, "source": v.source} for v in decision.reasons},
+            latency_ms=round((time.perf_counter() - start) * 1000, 2),
+        )
+        return decision
+
+    def _check_budget(self, start: float) -> None:
+        elapsed = time.perf_counter() - start
+        if elapsed > self.config.layer_timeout_s:
+            raise TimeoutError(f"layer took {elapsed:.1f}s (budget {self.config.layer_timeout_s}s)")
