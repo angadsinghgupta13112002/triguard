@@ -1,0 +1,5 @@
+# Salesforce xLAM-2-8B-fc-r (official GGUF, Q4_K_M, CC-BY-NC-4.0) with a 16k-token context window.
+# Pull:   ollama pull hf.co/Salesforce/Llama-xLAM-2-8b-fc-r-gguf:Q4_K_M
+# Build:  ollama create xlam2-8b-16k -f config/ollama/xlam2-8b-16k.Modelfile
+FROM hf.co/Salesforce/Llama-xLAM-2-8b-fc-r-gguf:Q4_K_M
+PARAMETER num_ctx 16384

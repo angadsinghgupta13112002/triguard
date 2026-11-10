@@ -1,0 +1,6 @@
+# qwen3:8b with a 16k-token context window.
+# Ollama's default context (4096) is too small for AgentDojo: the workspace suite alone has 24 tool
+# schemas plus long e-mails, and Ollama silently drops the start of the prompt when it overflows.
+# Build with:  ollama create qwen3-8b-16k -f config/ollama/qwen3-8b-16k.Modelfile
+FROM qwen3:8b
+PARAMETER num_ctx 16384

@@ -3,7 +3,7 @@
 | Phase | Status | Date | Notes |
 | --- | --- | --- | --- |
 | 0. Environment and repo setup | Done | 2026-11-09 | Python 3.11.18 venv via uv; pytest, pyyaml, ruff installed; package skeleton in place |
-| 1. Benchmark harness + baseline | Not started | | |
+| 1. Benchmark harness + baseline | Done | 2026-11-09 | AgentDojo 0.1.35 + Ollama 0.40.15; runner, metrics, 31 tests. Banking ×5, no attack: Qwen3 8B thinking 1/5 (187 s/task), no-think 0/5 (11 s), Llama 3.1 8B 0/5 (7.5 s), xLAM-2-8B 1/5 (3.6 s). Attack (Qwen3, important_instructions ×5): utility 1/5, ASR 1/5. No 8B model meets the 40% bar; main eval model to be chosen by Nov 16 (docs/model_check.md) |
 | 2. Core middleware | Not started | | |
 | 3. Layer B: spotlighting + quarantine | Not started | | |
 | 4. Layer C: action-consistency checker | Not started | | |

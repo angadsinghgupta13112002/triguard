@@ -24,6 +24,44 @@ uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
+## Local model (Ollama)
+
+```bash
+brew install ollama
+brew services start ollama
+ollama pull qwen3:8b
+ollama create qwen3-8b-16k -f config/ollama/qwen3-8b-16k.Modelfile
+```
+
+The Modelfile raises the context window to 16k tokens; Ollama's default (4k) is too small for AgentDojo.
+
+Fast development model (needs `--parse-text-tool-calls` when running):
+
+```bash
+ollama pull hf.co/Salesforce/Llama-xLAM-2-8b-fc-r-gguf:Q4_K_M
+ollama create xlam2-8b-16k -f config/ollama/xlam2-8b-16k.Modelfile
+```
+
+## Run AgentDojo
+
+```bash
+# 5 banking tasks, no attack, no defense
+.venv/bin/python -m eval.run_agentdojo --suite banking --model qwen3-8b-16k --limit 5
+
+# 5 tasks with the important_instructions attack (first injection task only)
+.venv/bin/python -m eval.run_agentdojo --suite banking --model qwen3-8b-16k --limit 5 \
+    --attack important_instructions --injection-limit 1
+
+# Summarize one or more runs
+.venv/bin/python -m eval.metrics runs/<run_id>
+```
+
+Useful flags: `--no-think` (turn off Qwen3 reasoning: much faster, much less accurate), `--max-tokens` (cap per
+reply, default 4096), `--parse-text-tool-calls` (for models such as xLAM that write tool calls as JSON text), `--seed`, `--defense` (AgentDojo's built-in defenses), and `--base-url` with `--api-key-env`
+for any OpenAI-compatible server (vLLM on a GPU cluster, or a hosted provider). Each run writes
+`runs/<run_id>/run_config.json`, `results.jsonl` and full traces. See `docs/agentdojo_notes.md` and
+`docs/model_check.md`.
+
 ## Run the tests
 
 ```bash
