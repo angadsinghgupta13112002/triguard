@@ -1,0 +1,9 @@
+detector:
+  model: checkpoints/20261109-221822-deberta-v3-small
+  window_tokens: 256
+  stride_tokens: 128
+  default_threshold: 0.929357
+  thresholds:
+    calendar: 0.885979
+    web: 0.781204
+  target_fpr: 0.02

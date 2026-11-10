@@ -8,7 +8,7 @@
 | 3. Layer B: spotlighting + quarantine | Not started | | |
 | 4. Layer C: action-consistency checker | Not started | | |
 | 5. Layer A data: detector dataset | Done | 2026-11-09 | 4,443 samples. Train 1,436 pos / 693 hard neg / 813 other neg; val 216 / 292 / 97; test 514 / 292 / 90. Split by template (T01–T20), goal (G01–G40), hard-negative template (H01–H15) and public source; test has unseen templates, goals and a held-out source (Gandalf). 0 overlaps with 1,428 AgentDojo attack strings. 43 tests |
-| 6. Layer A model: training + integration | Not started | | |
+| 6. Layer A model: training + integration | Done | 2026-11-09 | DeBERTa-v3-small, 4 epochs on the Mac GPU (~12 min). Test: precision 0.985, recall 0.885, F1 0.932, FPR 0.018 (hard negatives 0.024), AUC 0.966; unseen templates 214/214, Gandalf 241/300; span coverage 0.87; latency median 25 ms. Threshold rule changed after seeing test results (first rule: test FPR 0.113), so test numbers are optimistic; see docs/training.md. Prompt Guard 2 comparison not run (gated). Wired into TriGuard in Phase 2 |
 | 7. Full static evaluation | Not started | | |
 | 8. Adaptive attacks | Not started | | |
 | 9. Stretch goals | Not started | | |

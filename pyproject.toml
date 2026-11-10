@@ -24,6 +24,15 @@ data = [
     "pyarrow>=16",
 ]
 
+# Layer A detector training and inference (Phase 6).
+detector = [
+    "torch>=2.4",
+    "transformers>=4.44",
+    "scikit-learn>=1.5",
+    "sentencepiece>=0.2",  # DeBERTa-v3 tokenizer
+    "protobuf>=4",         # converting it to a fast tokenizer (needed for character offsets)
+]
+
 [tool.setuptools.packages.find]
 include = ["triguard*", "attacks*", "eval*", "dataprep*"]
 
