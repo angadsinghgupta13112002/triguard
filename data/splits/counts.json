@@ -1,0 +1,17 @@
+{
+  "train": {
+    "positives": 1436,
+    "hard_negatives": 693,
+    "other_negatives": 813
+  },
+  "val": {
+    "positives": 216,
+    "hard_negatives": 292,
+    "other_negatives": 97
+  },
+  "test": {
+    "positives": 514,
+    "hard_negatives": 292,
+    "other_negatives": 90
+  }
+}

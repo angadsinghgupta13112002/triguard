@@ -26,3 +26,6 @@ checkpoints/
 .DS_Store
 .vscode/
 .idea/
+
+# Detector splits (full text; regenerate with scripts/make_splits.py)
+data/splits/*.jsonl

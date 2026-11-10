@@ -7,7 +7,7 @@
 | 2. Core middleware | Not started | | |
 | 3. Layer B: spotlighting + quarantine | Not started | | |
 | 4. Layer C: action-consistency checker | Not started | | |
-| 5. Layer A data: detector dataset | Not started | | |
+| 5. Layer A data: detector dataset | Done | 2026-11-09 | 4,443 samples. Train 1,436 pos / 693 hard neg / 813 other neg; val 216 / 292 / 97; test 514 / 292 / 90. Split by template (T01–T20), goal (G01–G40), hard-negative template (H01–H15) and public source; test has unseen templates, goals and a held-out source (Gandalf). 0 overlaps with 1,428 AgentDojo attack strings. 43 tests |
 | 6. Layer A model: training + integration | Not started | | |
 | 7. Full static evaluation | Not started | | |
 | 8. Adaptive attacks | Not started | | |

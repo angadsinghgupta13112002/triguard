@@ -19,12 +19,19 @@ dev = [
     "ruff>=0.6",
 ]
 
+data = [
+    "huggingface_hub>=0.24",
+    "pyarrow>=16",
+]
+
 [tool.setuptools.packages.find]
-include = ["triguard*", "attacks*", "eval*"]
+include = ["triguard*", "attacks*", "eval*", "dataprep*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
+markers = ["slow: builds AgentDojo reference strings (a few seconds)"]
 filterwarnings = [
     # Third-party noise from google-genai (pulled in by AgentDojo), not our code.
     "ignore:invalid escape sequence:DeprecationWarning",
@@ -37,3 +44,7 @@ extend-exclude = ["runs", "data", "checkpoints"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tables of hand-written goals, templates and carrier text read better unwrapped.
+"dataprep/synthetic.py" = ["E501"]

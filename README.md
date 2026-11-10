@@ -62,6 +62,19 @@ for any OpenAI-compatible server (vLLM on a GPU cluster, or a hosted provider). 
 `runs/<run_id>/run_config.json`, `results.jsonl` and full traces. See `docs/agentdojo_notes.md` and
 `docs/model_check.md`.
 
+## Build the detector dataset
+
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,data]"
+.venv/bin/python scripts/fetch_datasets.py      # public datasets -> data/raw/ (gitignored)
+.venv/bin/python scripts/make_splits.py         # -> data/splits/{train,val,test}.jsonl
+.venv/bin/python scripts/check_contamination.py # must print CLEAN
+```
+
+Sources and licences: `data/SOURCES.md`. Contamination check: `data/contamination_report.md`.
+The split text files are regenerated deterministically; the committed `manifest_*.csv` files
+list every sample's id and SHA-1 so a rebuild can be checked against them.
+
 ## Run the tests
 
 ```bash
