@@ -1,0 +1,51 @@
+# TriGuard
+
+TriGuard is a Python middleware that sits between an LLM agent and its tools to defend against
+indirect prompt injection: instructions an attacker hides in e-mails, web pages or files that the
+agent reads. It stacks three drop-in layers: an injection detector (A), spotlighting with
+quarantine (B), and an action-consistency checker that traces where each sensitive tool argument
+came from (C). We evaluate on AgentDojo and InjecAgent whether the stack beats any single layer,
+and whether the layers fail on the same attacks, including against adaptive attackers.
+
+CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
+
+- Design doc: https://claude.ai/artifact/1hn8r4PkYZXm3ykpKLU2Ez
+- Build plan, phase by phase: [TRIGUARD_BUILD_PLAN.md](TRIGUARD_BUILD_PLAN.md)
+- Progress: [PROGRESS.md](PROGRESS.md)
+
+## Setup
+
+Requires macOS or Linux, [uv](https://docs.astral.sh/uv/) and Python 3.11 (installed by uv; the
+system Python is not used).
+
+```bash
+uv python install 3.11
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+```
+
+## Run the tests
+
+```bash
+.venv/bin/pytest
+```
+
+## Lint
+
+```bash
+.venv/bin/ruff check .
+```
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `triguard/` | The middleware: `core.py`, `spotlight.py` (B), `provenance.py` (C), `detector/` (A), `adapters/` |
+| `attacks/` | Adaptive attack generators |
+| `eval/` | Benchmark runners, metrics, statistics, plots |
+| `config/` | TriGuard config and sensitive-tool registry |
+| `data/` | Detector dataset scripts' outputs (raw data is gitignored) |
+| `scripts/` | One-off utilities (dataset fetching, demo) |
+| `docs/` | Notes written during the build |
+| `tests/` | Unit tests |
+| `runs/` | Experiment outputs (gitignored) |
