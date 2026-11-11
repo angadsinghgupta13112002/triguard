@@ -1,0 +1,5 @@
+# Meta Prompt Guard 2 as a detector-alone baseline. Disabled until the gated model's licence is
+# accepted on Hugging Face and huggingface-cli login has been run on the machine doing the sweep.
+name: prompt_guard_2
+defense: prompt_guard_2
+enabled: false

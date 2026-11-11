@@ -1,0 +1,4 @@
+# TriGuard with layers ABC (see config/triguard.yaml for the layer settings)
+name: ABC
+defense: triguard
+layers: ABC

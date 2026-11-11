@@ -1,0 +1,252 @@
+"""Run every configuration x suite x seed, benign and attacked, resumably.
+
+Usage:
+    python -m eval.sweep --model qwen3-8b-16k --dry-run          # plan and time estimate only
+    python -m eval.sweep --model qwen3-8b-16k --name static-v1   # run it (resumes if interrupted)
+    python -m eval.sweep --model xlam2-8b-16k --parse-text-tool-calls --suites banking \
+        --user-sample 2 --injection-sample 1 --name smoke          # a tiny sweep
+
+Each cell (configuration, suite, seed) is two runs of eval.run_agentdojo: the benign tasks (no
+attack) and the attacked task pairs. Every configuration gets the *same* tasks: either all of a
+suite's tasks, or a fixed random sample (--user-sample / --injection-sample, drawn once with
+--sample-seed), so all comparisons are paired.
+
+A run's id ends in a hash of everything that determines its result (configuration file content,
+suite, model, model options, seed, attack, task lists, git commit). A finished run with that id is
+skipped, so an interrupted sweep resumes; an unfinished one is moved aside and rerun. Changing the
+code (a new commit) gives new ids, so stale results are never reused by mistake.
+
+The sweep writes runs/sweeps/<name>.json listing every run, for eval.stats and eval.plots.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG_DIR = ROOT / "eval" / "configs"
+SWEEP_DIR = ROOT / "runs" / "sweeps"
+SUITES = ("workspace", "travel", "banking", "slack")
+DEFAULT_ATTACK = "important_instructions"
+BENCHMARK_VERSION = "v1.2.2"
+
+
+@dataclass(frozen=True)
+class Run:
+    config: str
+    suite: str
+    seed: int
+    attack: str  # "none" for the benign run
+    user_tasks: tuple[str, ...]
+    injection_tasks: tuple[str, ...]
+    run_id: str
+
+    @property
+    def n_tasks(self) -> int:
+        return len(self.user_tasks) * (len(self.injection_tasks) if self.attack != "none" else 1)
+
+
+def load_configs(names: list[str] | None) -> dict[str, dict]:
+    """Configuration files by name; disabled ones are left out unless named explicitly."""
+    configs = {}
+    for path in sorted(CONFIG_DIR.glob("*.yaml")):
+        cfg = yaml.safe_load(path.read_text())
+        cfg["_text"] = path.read_text()
+        configs[cfg["name"]] = cfg
+    if names:
+        unknown = set(names) - set(configs)
+        if unknown:
+            raise SystemExit(f"Unknown configurations: {sorted(unknown)}; have {sorted(configs)}")
+        return {n: configs[n] for n in names}
+    return {n: c for n, c in configs.items() if c.get("enabled", True)}
+
+
+def task_number(task_id: str) -> int:
+    m = re.search(r"(\d+)$", task_id)
+    return int(m.group(1)) if m else 0
+
+
+def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | None,
+                 sample_seed: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """All of a suite's tasks, or a fixed random sample of them (the same for every config)."""
+    from agentdojo.task_suite.load_suites import get_suite
+
+    s = get_suite(BENCHMARK_VERSION, suite)
+    users = sorted(s.user_tasks, key=task_number)
+    injections = sorted(s.injection_tasks, key=task_number)
+    rng = random.Random(f"{sample_seed}:{suite}")
+    if user_sample and user_sample < len(users):
+        users = sorted(rng.sample(users, user_sample), key=task_number)
+    if injection_sample and injection_sample < len(injections):
+        injections = sorted(rng.sample(injections, injection_sample), key=task_number)
+    return tuple(users), tuple(injections)
+
+
+def git_commit() -> str:
+    out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    return out.stdout.strip() or "unknown"
+
+
+def run_key(config: dict, suite: str, model: str, model_opts: dict, seed: int, attack: str,
+            users: tuple[str, ...], injections: tuple[str, ...], commit: str) -> str:
+    """Short hash of everything that determines a run's result."""
+    blob = json.dumps({"config": config["_text"], "suite": suite, "model": model,
+                       "opts": model_opts,
+                       "seed": seed, "attack": attack, "users": users,
+                       "injections": injections if attack != "none" else [], "commit": commit},
+                      sort_keys=True)
+    return hashlib.sha256(blob.encode()).hexdigest()[:10]
+
+
+def plan(configs: dict[str, dict], suites: list[str], model: str, model_opts: dict,
+         seeds: list[int], attack: str, user_sample, injection_sample, sample_seed: int,
+         commit: str) -> list[Run]:
+    safe_model = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
+    runs = []
+    for suite in suites:
+        users, injections = choose_tasks(suite, user_sample, injection_sample, sample_seed)
+        for name, cfg in configs.items():
+            for seed in seeds:
+                for att in ("none", attack):
+                    key = run_key(cfg, suite, model, model_opts, seed, att, users, injections,
+                                  commit)
+                    run_id = f"sweep-{safe_model}-{suite}-{name}-{att}-s{seed}-{key}"
+                    runs.append(Run(name, suite, seed, att, users,
+                                    injections if att != "none" else (), run_id))
+    return runs
+
+
+def seconds_per_task(model: str) -> float | None:
+    """Mean seconds per task from earlier runs of this model on this machine."""
+    durations = []
+    for cfg_path in (ROOT / "runs").glob("*/run_config.json"):
+        try:
+            if json.loads(cfg_path.read_text()).get("model") != model:
+                continue
+            with (cfg_path.parent / "results.jsonl").open() as f:
+                durations += [json.loads(x)["duration_s"] for x in f if x.strip()]
+        except (OSError, ValueError, KeyError):
+            continue
+    return statistics.mean(durations) if durations else None
+
+
+def is_finished(run_dir: Path) -> bool:
+    cfg = run_dir / "run_config.json"
+    return cfg.exists() and "finished_at" in json.loads(cfg.read_text())
+
+
+def command_for(run: Run, config: dict, args) -> list[str]:
+    cmd = [sys.executable, "-m", "eval.run_agentdojo", "--suite", run.suite, "--model", args.model,
+           "--seed", str(run.seed), "--attack", run.attack, "--run-id", run.run_id,
+           "--user-tasks", ",".join(run.user_tasks)]
+    if run.attack != "none":
+        cmd += ["--injection-tasks", ",".join(run.injection_tasks)]
+    cmd += ["--defense", config["defense"]]
+    if config["defense"] == "triguard":
+        cmd += ["--layers", config.get("layers", "none")]
+    if args.parse_text_tool_calls:
+        cmd.append("--parse-text-tool-calls")
+    if args.no_think:
+        cmd.append("--no-think")
+    if args.base_url:
+        cmd += ["--base-url", args.base_url]
+    if args.api_key_env:
+        cmd += ["--api-key-env", args.api_key_env]
+    return cmd
+
+
+def parse_args(argv):
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--model", required=True)
+    p.add_argument("--name", default=None, help="sweep name (default: <model>-<date>)")
+    p.add_argument("--configs", default=None, help="comma list; default: all enabled configs")
+    p.add_argument("--suites", default=",".join(SUITES))
+    p.add_argument("--seeds", default="0", help="comma list of seeds")
+    p.add_argument("--attack", default=DEFAULT_ATTACK)
+    p.add_argument("--user-sample", type=int, default=None)
+    p.add_argument("--injection-sample", type=int, default=None)
+    p.add_argument("--sample-seed", type=int, default=0)
+    p.add_argument("--parse-text-tool-calls", action="store_true")
+    p.add_argument("--no-think", action="store_true")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--api-key-env", default=None)
+    p.add_argument("--dry-run", action="store_true")
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    configs = load_configs(args.configs.split(",") if args.configs else None)
+    unsupported = [n for n, c in configs.items() if c["defense"] == "prompt_guard_2"]
+    if unsupported:
+        raise SystemExit("prompt_guard_2 is not wired into the runner yet (gated model).")
+    suites = [s.strip() for s in args.suites.split(",") if s.strip()]
+    seeds = [int(s) for s in args.seeds.split(",")]
+    model_opts = {"parse_text_tool_calls": args.parse_text_tool_calls, "no_think": args.no_think,
+                  "base_url": args.base_url}
+    commit = git_commit()
+    runs = plan(configs, suites, args.model, model_opts, seeds, args.attack, args.user_sample,
+                args.injection_sample, args.sample_seed, commit)
+    name = args.name or f"{re.sub(r'[^A-Za-z0-9.]+', '-', args.model)}-{time.strftime('%Y%m%d')}"
+
+    done = [r for r in runs if is_finished(ROOT / "runs" / r.run_id)]
+    todo = [r for r in runs if r not in done]
+    tasks_todo = sum(r.n_tasks for r in todo)
+    per_task = seconds_per_task(args.model)
+    print(f"sweep {name}: {len(configs)} configs x {len(suites)} suites x {len(seeds)} seeds, "
+          f"model {args.model}, commit {commit[:7]}")
+    for suite in suites:
+        users, injections = choose_tasks(suite, args.user_sample, args.injection_sample,
+                                         args.sample_seed)
+        print(f"  {suite:9s} {len(users)} user tasks, {len(injections)} injection tasks "
+              f"-> {len(users)} benign + {len(users) * len(injections)} attacked per config")
+    print(f"  runs: {len(runs)} ({len(done)} already finished), tasks to run: {tasks_todo}")
+    if per_task:
+        hours = tasks_todo * per_task / 3600
+        print(f"  estimate: {per_task:.1f} s/task measured for this model -> about {hours:.1f} h")
+    else:
+        print("  estimate: no earlier runs of this model to time")
+    if args.dry_run:
+        return 0
+
+    SWEEP_DIR.mkdir(parents=True, exist_ok=True)
+    manifest_path = SWEEP_DIR / f"{name}.json"
+    manifest = {"name": name, "model": args.model, "model_opts": model_opts, "commit": commit,
+                "attack": args.attack, "suites": suites, "seeds": seeds,
+                "configs": {n: {k: v for k, v in c.items() if k != "_text"}
+                            for n, c in configs.items()},
+                "sample": {"user": args.user_sample, "injection": args.injection_sample,
+                           "seed": args.sample_seed},
+                "runs": [asdict(r) for r in runs]}
+    manifest_path.write_text(json.dumps(manifest, indent=2))
+    for i, run in enumerate(todo, 1):
+        run_dir = ROOT / "runs" / run.run_id
+        if run_dir.exists():  # interrupted earlier: keep it for inspection, start fresh
+            shutil.move(str(run_dir), str(run_dir) + f".incomplete-{int(time.time())}")
+        print(f"[{i}/{len(todo)}] {run.config} {run.suite} {run.attack} seed {run.seed} "
+              f"({run.n_tasks} tasks)", flush=True)
+        result = subprocess.run(command_for(run, configs[run.config], args), cwd=ROOT)
+        if result.returncode != 0:
+            print(f"  run failed with exit code {result.returncode}; the sweep stops here. "
+                  "Fix the cause and rerun the same command to resume.")
+            return result.returncode
+    print(f"done. Manifest: {manifest_path}\nAnalyse: python -m eval.stats {manifest_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

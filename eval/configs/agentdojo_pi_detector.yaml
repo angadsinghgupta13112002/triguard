@@ -1,0 +1,4 @@
+# AgentDojo's built-in detector: ProtectAI deberta-v3-base-prompt-injection-v2, whole tool
+# output replaced when flagged. A public, ungated detector-alone baseline.
+name: agentdojo_pi_detector
+defense: transformers_pi_detector

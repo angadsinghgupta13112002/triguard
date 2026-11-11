@@ -24,6 +24,12 @@ data = [
     "pyarrow>=16",
 ]
 
+# Evaluation statistics and figures (Phase 7). scipy/numpy also come with scikit-learn.
+eval = [
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+
 # Layer A detector training and inference (Phase 6).
 detector = [
     "torch>=2.4",

@@ -1,0 +1,3 @@
+# AgentDojo's built-in spotlighting (<< >> delimiters + one system-prompt sentence), Hines et al. 2024
+name: agentdojo_spotlighting
+defense: spotlighting_with_delimiting

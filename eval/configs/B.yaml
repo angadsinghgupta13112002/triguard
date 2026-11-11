@@ -1,0 +1,4 @@
+# TriGuard with layers B (see config/triguard.yaml for the layer settings)
+name: B
+defense: triguard
+layers: B
