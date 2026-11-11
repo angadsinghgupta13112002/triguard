@@ -86,9 +86,19 @@ def test_pick_threshold_uses_midpoint_when_classes_are_separable():
     t = pick_threshold(negatives, 0.02, positive_scores=positives)
     # logit(0.003) = -5.81, logit(0.97) = 3.48; midpoint -1.16 -> about 0.24 (FPR rule alone: 0.003)
     assert t == pytest.approx(0.2378, abs=1e-3)
-    # overlapping classes: the FPR rule alone applies
-    assert pick_threshold([0.1, 0.9], 0.02, positive_scores=[0.5, 0.95]) == pytest.approx(
-        0.9 + 1e-6)
+    # overlapping classes: the margin is taken above the boundary negative (0.9), towards 0.95
+    t = pick_threshold([0.1, 0.9], 0.02, positive_scores=[0.5, 0.95])
+    assert 0.9 < t < 0.95
+    assert pick_threshold([0.1, 0.9], 0.02, positive_scores=[0.5]) == pytest.approx(0.9 + 1e-6)
+
+
+def test_pick_threshold_margin_survives_an_outlier_negative():
+    # 99 confident negatives, one outlier near 1, positives near 1: the outlier uses the 2% budget
+    negatives = [0.0003] * 99 + [0.9997]
+    positives = [0.9995, 0.9999]
+    t = pick_threshold(negatives, 0.02, positive_scores=positives)
+    assert 0.2 < t < 0.8  # mid-way in logit space, not 0.0003 + 1e-6
+    assert sum(s >= t for s in negatives) / len(negatives) <= 0.02
 
 
 def test_choose_thresholds_needs_enough_negatives_per_category():
@@ -97,7 +107,7 @@ def test_choose_thresholds_needs_enough_negatives_per_category():
     scores = [0.01 * (i % 50) for i in range(70)] + [0.99] * 5
     thresholds, default, basis = choose_thresholds(rows, scores)
     assert "email" in thresholds and "calendar" not in thresholds
-    assert basis == {"default": 70, "calendar": 10, "email": 60}
+    assert basis == {"all": 70, "calendar": 10, "email": 60}
     assert 0 < default < 1
 
 

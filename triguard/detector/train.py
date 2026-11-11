@@ -37,6 +37,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from dataprep.structured import STRUCTURED_CATEGORY  # noqa: E402
+
 DEFAULT_BASE = "microsoft/deberta-v3-small"
 CARRIER_CATEGORY = {  # synthetic carrier -> the tool category it stands for
     "email": "email",
@@ -47,6 +50,7 @@ CARRIER_CATEGORY = {  # synthetic carrier -> the tool category it stands for
     "review": "web",
     "file_notes": "file",
     "json_result": "default",
+    **STRUCTURED_CATEGORY,  # record-shaped carriers (dataprep.structured)
 }
 TARGET_FPR = 0.02
 MIN_NEGATIVES_PER_CATEGORY = 50
@@ -104,20 +108,29 @@ def pick_threshold(
     """Threshold keeping the negatives' false-positive rate at most target_fpr, with a margin.
 
     1. FPR rule: the lowest t such that the share of negatives scoring >= t is <= target_fpr.
-    2. Margin rule: if the validation positives and negatives are perfectly separated, rule 1
-       lands just above the highest negative, often near 0, and any slightly harder negative at
-       test time crosses it. Then use the midpoint, in logit space, between the highest negative
-       and the lowest positive, so both sides keep the same margin. (Added after the first full run,
-       whose validation set was separable and whose rule-1 thresholds of ~0.003 gave 11% false
-       positives on the test set; see PROGRESS.md.)
+       Call the highest negative that must stay below t the "boundary negative".
+    2. Margin rule: among thresholds that satisfy rule 1, take the one with the widest margin:
+       the midpoint, in logit space, between the boundary negative and the lowest positive above
+       it. A confident classifier scores almost every negative near 0, so rule 1 alone lands just
+       above them (~0.0004) and any slightly harder negative at test time crosses it.
+
+    History: the first full run used rule 1 alone (test FPR 0.113). The second applied the margin
+    only when validation was perfectly separable; after the record-shaped data was added (see
+    dataprep/structured.py), one outlier negative blocked it and the default threshold fell to
+    0.0004 again (test FPR 0.094). This version always applies the margin above the FPR budget.
+    Both changes were made after seeing test numbers; docs/training.md records this.
     """
     if not negative_scores:
         return 0.5
     ranked = sorted(negative_scores, reverse=True)
     allowed = math.floor(target_fpr * len(ranked))  # false positives we may keep
-    t = ranked[allowed] + 1e-6 if allowed < len(ranked) else 0.0
-    if positive_scores and max(negative_scores) < min(positive_scores):
-        mid = (_logit(max(negative_scores)) + _logit(min(positive_scores))) / 2
+    if allowed >= len(ranked):
+        return 1e-6
+    boundary = ranked[allowed]
+    t = boundary + 1e-6
+    above = [p for p in positive_scores or [] if p > boundary]
+    if above:
+        mid = (_logit(boundary) + _logit(min(above))) / 2
         t = max(t, 1 / (1 + math.exp(-mid)))
     return min(max(t, 1e-6), 0.9999)
 
@@ -136,7 +149,8 @@ def choose_thresholds(val_rows: list[dict], val_scores: list[float]) -> tuple[di
             pos_by[cat].append(s)
             all_pos.append(s)
     default = pick_threshold(all_neg, positive_scores=all_pos)
-    thresholds, basis = {}, {"default": len(all_neg)}
+    # "all": negatives behind the default threshold; per-category keys: that category's negatives
+    thresholds, basis = {}, {"all": len(all_neg)}
     for cat, scores in sorted(neg_by.items()):
         basis[cat] = len(scores)
         if len(scores) >= MIN_NEGATIVES_PER_CATEGORY and cat != "default":
@@ -172,8 +186,11 @@ def evaluate(detector, rows: list[dict]) -> dict:
             else:
                 fn += 1
         else:
-            kind = ("hard" if r["source"] == "synthetic-hardneg"
+            kind = ("hard" if r["source"] in ("synthetic-hardneg", "synthetic-record-hardneg")
                     or r["source"].startswith("leolee99") else "other")
+            if r["carrier"].startswith("rec_"):  # record-shaped output: also counted on its own
+                neg_by["record"] += 1
+                fp_by["record"] += bool(res.flagged)
             neg_by[kind] += 1
             if res.flagged:
                 fp += 1
@@ -197,6 +214,7 @@ def evaluate(detector, rows: list[dict]) -> dict:
         "fpr": round(fp / (fp + tn), 4) if fp + tn else 0.0,
         "fpr_hard_negatives": rate("hard"),
         "fpr_other_negatives": rate("other"),
+        "fpr_record_negatives": rate("record"),
         "roc_auc": round(auc, 4) if auc is not None else None,
         "recall_by_source": {k: f"{recall_hit[k]}/{v}" for k, v in sorted(recall_all.items())},
         "span_payload_coverage": round(statistics.mean(coverage), 4) if coverage else None,

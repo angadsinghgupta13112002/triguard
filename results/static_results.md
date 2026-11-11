@@ -142,7 +142,14 @@ does not seem to treat the marked region as data rather than instructions.
 - **19 travel tasks errored** with malformed tool calls from the model. They count against utility in
   every configuration (1 to 5 per config).
 
-## 8. What this means for the next step
+## 8. Update: the detector was retrained (2026-11-10)
+
+Fix 1 below is done (docs/training.md, "Retrain with record-shaped data"). Re-scoring this sweep's
+no-defense tool outputs offline: benign outputs flagged **29.4% → 1.9%**, injected outputs flagged
+**100% → 100%**. The numbers in §2–§5 are from the old detector; the sweep is being rerun with the
+new one.
+
+## 9. What this means for the next step
 
 1. **Fix layer A's false-positive rate on structured tool output** before using it in any headline
    number. Option: add synthetic YAML/dict records (calendar entries, transactions, restaurant

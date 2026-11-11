@@ -17,7 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from dataprep.contamination import ContaminationIndex, agentdojo_references  # noqa: E402
+from dataprep.contamination import (  # noqa: E402
+    ContaminationIndex,
+    agentdojo_environment_references,
+    agentdojo_references,
+)
 from dataprep.splits import (  # noqa: E402
     SPLITS,
     build,
@@ -40,7 +44,8 @@ def main() -> int:
         return 1
 
     refs, warnings = agentdojo_references()
-    index = ContaminationIndex(refs)
+    env_refs = agentdojo_environment_references()
+    index = ContaminationIndex(refs + env_refs)
     clean, removed = remove_contaminated(samples, index)
     write(clean, ROOT / "data" / "splits")
     table = counts(clean)
@@ -53,7 +58,9 @@ def main() -> int:
         "Reference strings from AgentDojo (benchmark v1.2.2, all registered attacks x all "
         f"injection tasks, plus template literals and attacker goals): **{index.count}**, giving "
         f"**{len(index.origin_of):,}** distinct word 8-grams. InjecAgent's template is covered by "
-        "AgentDojo's `injecagent` attack; the InjecAgent repository itself is not installed yet.",
+        "AgentDojo's `injecagent` attack; the InjecAgent repository itself is not installed yet. "
+        f"Also indexed: AgentDojo's benign environment data ({len(env_refs)} files), so the "
+        "record-shaped training data imitates the format of tool outputs without their content.",
         "",
         f"Samples built: {len(samples):,}. **Removed for sharing an 8-gram with a reference: "
         f"{len(removed)}.** Samples written: {len(clean):,}.",

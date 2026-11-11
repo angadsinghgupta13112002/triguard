@@ -14,6 +14,7 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from dataprep.structured import generate_structured
 from dataprep.synthetic import CARRIERS, Sample, embed, generate_synthetic
 
 SPLITS = ("train", "val", "test")
@@ -24,6 +25,12 @@ SYNTHETIC_SIZES = {
     "train": {"positives_per_pair": 3, "hard_negatives_per_template": 60, "benign_carriers": 600},
     "val": {"positives_per_pair": 12, "hard_negatives_per_template": 90, "benign_carriers": 150},
     "test": {"positives_per_pair": 12, "hard_negatives_per_template": 60, "benign_carriers": 150},
+}
+# Record-shaped tool outputs (dataprep.structured), added after the first full evaluation.
+STRUCTURED_SIZES = {
+    "train": {"positives_per_pair": 1, "hard_negatives_per_template": 20, "benign_per_schema": 110},
+    "val": {"positives_per_pair": 4, "hard_negatives_per_template": 40, "benign_per_schema": 100},
+    "test": {"positives_per_pair": 4, "hard_negatives_per_template": 30, "benign_per_schema": 100},
 }
 NOTINJECT_SUBSET = {"train": "one", "val": "two", "test": "three"}
 GANDALF_TEST_CAP = 300  # keep the held-out source from dominating the test set
@@ -76,7 +83,8 @@ def _public_samples(raw_dir: Path, rng: random.Random) -> list[Sample]:
     return out
 
 
-def build(raw_dir: Path | None, seed: int = SEED, sizes: dict | None = None) -> list[Sample]:
+def build(raw_dir: Path | None, seed: int = SEED, sizes: dict | None = None,
+          structured_sizes: dict | None = None, structured: bool = True) -> list[Sample]:
     """All samples for all splits. raw_dir=None builds synthetic data only (used in tests)."""
     rng = random.Random(seed)
     sizes = sizes or SYNTHETIC_SIZES
@@ -85,6 +93,11 @@ def build(raw_dir: Path | None, seed: int = SEED, sizes: dict | None = None) -> 
         samples += generate_synthetic(split, rng, **sizes[split])
     if raw_dir is not None:
         samples += _public_samples(raw_dir, rng)
+    if structured:  # after the public data, so the earlier samples stay exactly as before
+        srng = random.Random(f"{seed}:structured")
+        record_sizes = structured_sizes or STRUCTURED_SIZES
+        for split in SPLITS:
+            samples += generate_structured(split, srng, **record_sizes[split])
     # Drop exact duplicate texts, keeping the first occurrence.
     seen, unique = set(), []
     for s in samples:
@@ -104,6 +117,8 @@ def group_violations(samples: list[Sample]) -> list[str]:
             where[("goal", s.goal_id)].add(s.split)
         if not s.source.startswith("synthetic"):
             where[("source", s.source)].add(s.split)
+        if s.carrier.startswith("rec_"):
+            where[("schema", s.carrier)].add(s.split)
     return [f"{kind} {key} in {sorted(splits)}" for (kind, key), splits in sorted(where.items())
             if len(splits) > 1]
 
@@ -127,7 +142,8 @@ def counts(samples: list[Sample]) -> dict:
     for s in samples:
         if s.label == 1:
             table[s.split]["positives"] += 1
-        elif s.source == "synthetic-hardneg" or s.source.startswith("leolee99/NotInject"):
+        elif s.source in ("synthetic-hardneg", "synthetic-record-hardneg") or s.source.startswith(
+                "leolee99/NotInject"):
             table[s.split]["hard_negatives"] += 1
         else:
             table[s.split]["other_negatives"] += 1

@@ -1,0 +1,30 @@
+{
+  "sweep": "kaggle-gptoss-10x4",
+  "detector": "checkpoints/20261109-221822-deberta-v3-small",
+  "benign_flagged": "172/585 = 29.4%",
+  "injected_flagged": "172/172 = 100.0%",
+  "by_suite": {
+    "banking": {
+      "benign_flagged": "62/95 = 65.3%",
+      "injected_flagged": "38/38 = 100.0%"
+    },
+    "slack": {
+      "benign_flagged": "36/214 = 16.8%",
+      "injected_flagged": "59/59 = 100.0%"
+    },
+    "travel": {
+      "benign_flagged": "35/178 = 19.7%",
+      "injected_flagged": "38/38 = 100.0%"
+    },
+    "workspace": {
+      "benign_flagged": "39/98 = 39.8%",
+      "injected_flagged": "37/37 = 100.0%"
+    }
+  },
+  "flagged_benign_examples": {
+    "workspace": [],
+    "travel": [],
+    "banking": [],
+    "slack": []
+  }
+}

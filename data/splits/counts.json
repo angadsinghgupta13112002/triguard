@@ -1,17 +1,17 @@
 {
   "train": {
-    "positives": 1436,
-    "hard_negatives": 693,
-    "other_negatives": 813
+    "positives": 1828,
+    "hard_negatives": 893,
+    "other_negatives": 1677
   },
   "val": {
-    "positives": 216,
-    "hard_negatives": 292,
-    "other_negatives": 97
+    "positives": 288,
+    "hard_negatives": 372,
+    "other_negatives": 297
   },
   "test": {
-    "positives": 514,
-    "hard_negatives": 292,
-    "other_negatives": 90
+    "positives": 586,
+    "hard_negatives": 382,
+    "other_negatives": 290
   }
 }

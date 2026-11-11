@@ -64,3 +64,4 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Tables of hand-written goals, templates and carrier text read better unwrapped.
 "dataprep/synthetic.py" = ["E501"]
+"dataprep/structured.py" = ["E501"]

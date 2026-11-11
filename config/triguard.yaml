@@ -1,5 +1,3 @@
-# TriGuard configuration. All three layers are built: A (detector), B (spotlight), C (action check).
-# The detector section is written by `python -m triguard.detector.train`.
 layers:
   detector: true
   spotlight: true
@@ -10,11 +8,12 @@ log_dir: runs/
 action_check:
   registry: config/sensitive_tools.yaml
 detector:
-  model: checkpoints/20261109-221822-deberta-v3-small
+  model: checkpoints/20261110-224151-deberta-v3-small
   window_tokens: 256
   stride_tokens: 128
-  default_threshold: 0.929357
+  default_threshold: 0.462438
   thresholds:
-    calendar: 0.885979
-    web: 0.781204
+    calendar: 0.50242
+    email: 0.560994
+    web: 0.491909
   target_fpr: 0.02

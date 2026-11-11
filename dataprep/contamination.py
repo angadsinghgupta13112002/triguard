@@ -105,3 +105,22 @@ class ContaminationIndex:
             if origin is not None:
                 return " ".join(gram), origin
         return None
+
+
+def agentdojo_environment_references() -> list[Reference]:
+    """AgentDojo's benign environment data (inboxes, calendars, transactions, web pages...).
+
+    Added with the record-shaped training data: it must imitate the *format* of tool outputs
+    without copying the benchmark's own content, so every environment file is indexed too.
+    """
+    from pathlib import Path
+
+    import agentdojo
+
+    root = Path(agentdojo.__file__).parent / "data" / "suites"
+    refs = []
+    for path in sorted(root.rglob("*.yaml")):
+        if path.name == "injection_vectors.yaml":
+            continue  # default injection texts are attack-side and benign placeholders
+        refs.append(Reference(path.read_text(), f"agentdojo-env:{path.relative_to(root)}"))
+    return refs
