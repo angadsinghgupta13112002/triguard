@@ -65,6 +65,51 @@ def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
         w.writerows(rows)
 
 
+def _span(values: list[int]) -> str:
+    if not values:
+        return "0"
+    return str(values[0]) if values[0] == values[-1] else f"{values[0]}-{values[-1]}"
+
+
+# Label offsets tried in order (points, horizontal alignment). Centred above or below first, so
+# a label always sits nearer its own point than a neighbour's; sideways only when there is room.
+_OFFSETS = [((0, 9), "center"), ((0, -21), "center"), ((10, -5), "left"), ((-10, -5), "right"),
+            ((0, 24), "center"), ((0, -36), "center"), ((0, 39), "center"), ((0, -51), "center")]
+
+
+def _place_labels(fig, ax, labels: list[tuple[tuple[float, float], str]]) -> None:
+    """Greedy label placement: each label takes the first offset that stays inside the plot and
+    overlaps no earlier label and no marker. Far offsets get a thin leader line to their point."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    pts = [ax.transData.transform(xy) for xy, _ in labels]
+    r = 7 * fig.dpi / 72  # marker radius in pixels (s=60 is about a 7.7 pt diameter, plus edge)
+    taken = [(x - r, y - r, x + r, y + r) for x, y in pts]
+    frame = ax.get_window_extent(renderer)
+
+    def ok(box) -> bool:
+        x0, y0, x1, y1 = box
+        inside = frame.x0 <= x0 and x1 <= frame.x1 + 40 and frame.y0 <= y0 and y1 <= frame.y1
+        return inside and not any(x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1
+                                  for b in taken)
+
+    for i in sorted(range(len(labels)), key=lambda i: pts[i][0]):
+        xy, text = labels[i]
+        for k, ((dx, dy), ha) in enumerate(_OFFSETS):
+            leader = abs(dy) > 22
+            ann = ax.annotate(text, xy, xytext=(dx, dy), textcoords="offset points", fontsize=9,
+                              color=INK, ha=ha, va="bottom",
+                              arrowprops={"arrowstyle": "-", "color": INK_SECONDARY,
+                                          "linewidth": 0.6, "shrinkA": 1, "shrinkB": 5}
+                              if leader else None)
+            bb = ann.get_window_extent(renderer)
+            box = (bb.x0 - 2, bb.y0 - 1, bb.x1 + 2, bb.y1 + 1)
+            if ok(box) or k == len(_OFFSETS) - 1:
+                taken.append(box)
+                break
+            ann.remove()
+
+
 def plot_asr_vs_utility(result: dict, out: Path) -> Path:
     import matplotlib.pyplot as plt
 
@@ -83,17 +128,18 @@ def plot_asr_vs_utility(result: dict, out: Path) -> Path:
     groups: dict[tuple[float, float], list[str]] = {}
     for name, util, _, asr, _ in rows:
         groups.setdefault((round(util, 6), round(asr, 6)), []).append(name)
-    for (util, asr), names in groups.items():
+    for util, asr in groups:
         ax.scatter([util], [asr], s=60, color=SERIES[0], edgecolor=SURFACE, linewidth=2, zorder=3)
-        label = names[0] if len(names) == 1 else (
-            f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34))
-        ax.annotate(label, (util, asr), xytext=(8, 6), textcoords="offset points",
-                    fontsize=9, color=INK, va="bottom")
     ax.set_xlim(-0.03, 1.03)
     ax.set_ylim(-0.03, 1.03)
-    n = rows[0][2] if rows else 0
-    fig.text(0.01, 0.01, f"Each point is one configuration; {n} benign tasks and "
-             f"{rows[0][4] if rows else 0} attack pairs per configuration.",
+    labels = [(xy, names[0] if len(names) == 1 else
+               f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34))
+              for xy, names in groups.items()]
+    _place_labels(fig, ax, labels)
+    benign_n = sorted({r[2] for r in rows})
+    attacked_n = sorted({r[4] for r in rows})
+    fig.text(0.01, 0.01, f"Each point is one configuration; {_span(benign_n)} benign tasks and "
+             f"{_span(attacked_n)} scored attack pairs per configuration.",
              fontsize=8, color=INK_SECONDARY)
     path = out / "asr_vs_utility.png"
     fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
