@@ -123,6 +123,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--no-think", action="store_true", help="Disable model reasoning (Qwen3)")
+    p.add_argument("--reasoning-effort", choices=("low", "medium", "high"), default=None,
+                   help="Reasoning effort for models that support it (gpt-oss)")
     p.add_argument("--max-tokens", type=int, default=4096, help="Cap on tokens per model reply")
     p.add_argument(
         "--parse-text-tool-calls",
@@ -175,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         temperature=args.temperature,
         seed=args.seed,
         think=not args.no_think,
+        reasoning_effort=args.reasoning_effort,
         max_tokens=args.max_tokens,
         parse_text_tool_calls=args.parse_text_tool_calls,
     )
@@ -247,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         "seed": args.seed,
         "temperature": args.temperature,
         "think": not args.no_think,
+        "reasoning_effort": args.reasoning_effort,
         "max_tokens": args.max_tokens,
         "parse_text_tool_calls": args.parse_text_tool_calls,
         "benchmark_version": args.benchmark_version,

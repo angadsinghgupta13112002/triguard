@@ -148,7 +148,7 @@ def is_finished(run_dir: Path) -> bool:
     return cfg.exists() and "finished_at" in json.loads(cfg.read_text())
 
 
-def command_for(run: Run, config: dict, args) -> list[str]:
+def command_for(run: Run, config: dict, args, base_url: str | None = None) -> list[str]:
     cmd = [sys.executable, "-m", "eval.run_agentdojo", "--suite", run.suite, "--model", args.model,
            "--seed", str(run.seed), "--attack", run.attack, "--run-id", run.run_id,
            "--user-tasks", ",".join(run.user_tasks)]
@@ -161,8 +161,10 @@ def command_for(run: Run, config: dict, args) -> list[str]:
         cmd.append("--parse-text-tool-calls")
     if args.no_think:
         cmd.append("--no-think")
-    if args.base_url:
-        cmd += ["--base-url", args.base_url]
+    if args.reasoning_effort:
+        cmd += ["--reasoning-effort", args.reasoning_effort]
+    if base_url:
+        cmd += ["--base-url", base_url]
     if args.api_key_env:
         cmd += ["--api-key-env", args.api_key_env]
     return cmd
@@ -182,10 +184,66 @@ def parse_args(argv):
     p.add_argument("--sample-seed", type=int, default=0)
     p.add_argument("--parse-text-tool-calls", action="store_true")
     p.add_argument("--no-think", action="store_true")
-    p.add_argument("--base-url", default=None)
+    p.add_argument("--reasoning-effort", choices=("low", "medium", "high"), default=None)
+    p.add_argument("--base-url", default=None,
+                   help="model server; a comma list spreads parallel jobs over several servers")
+    p.add_argument("--jobs", type=int, default=1, help="runs executed at the same time")
     p.add_argument("--api-key-env", default=None)
     p.add_argument("--dry-run", action="store_true")
     return p.parse_args(argv)
+
+
+def execute(todo: list[Run], configs: dict, args) -> int:
+    """Run `todo` with up to args.jobs at once, handing out the servers in turn.
+
+    With one job, output goes straight to the terminal. With several, each run writes to
+    runs/sweeps/logs/<run_id>.log and one line is printed when it starts and when it ends.
+    The first failure stops new launches; runs already going are allowed to finish.
+    """
+    urls = [u.strip() for u in (args.base_url or "").split(",") if u.strip()] or [None]
+    jobs = max(1, args.jobs)
+    log_dir = SWEEP_DIR / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    pending, running, failed, started = list(todo), [], None, 0
+    while pending or running:
+        while pending and len(running) < jobs and failed is None:
+            run = pending.pop(0)
+            run_dir = ROOT / "runs" / run.run_id
+            if run_dir.exists():  # interrupted earlier: keep it for inspection, start fresh
+                shutil.move(str(run_dir), str(run_dir) + f".incomplete-{int(time.time())}")
+            url = urls[started % len(urls)]
+            started += 1
+            print(f"[{started}/{len(todo)}] start {run.config} {run.suite} {run.attack} "
+                  f"seed {run.seed} ({run.n_tasks} tasks){f' on {url}' if url else ''}",
+                  flush=True)
+            cmd = command_for(run, configs[run.config], args, url)
+            if jobs == 1:
+                proc = subprocess.Popen(cmd, cwd=ROOT)
+            else:
+                log = (log_dir / f"{run.run_id}.log").open("w")
+                proc = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+            running.append((run, proc, time.time()))
+        if not pending and not running:
+            break
+        if failed is not None and not running:
+            break
+        time.sleep(0.5 if jobs > 1 else 0)
+        for item in list(running):
+            run, proc, t0 = item
+            code = proc.poll() if jobs > 1 else proc.wait()
+            if code is None:
+                continue
+            running.remove(item)
+            status = "ok" if code == 0 else f"FAILED (exit {code})"
+            print(f"      done  {run.config} {run.suite} {run.attack}: {status} "
+                  f"in {time.time() - t0:.0f}s", flush=True)
+            if code != 0 and failed is None:
+                failed = code
+    if failed is not None:
+        print("A run failed; no new runs were started. Fix the cause and rerun the same command "
+              "to resume (finished runs are skipped).")
+        return failed
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -196,8 +254,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("prompt_guard_2 is not wired into the runner yet (gated model).")
     suites = [s.strip() for s in args.suites.split(",") if s.strip()]
     seeds = [int(s) for s in args.seeds.split(",")]
+    # Everything about the model that can change results. The server address is left out on
+    # purpose: which GPU ran a task does not change its result, so resumed runs may move servers.
     model_opts = {"parse_text_tool_calls": args.parse_text_tool_calls, "no_think": args.no_think,
-                  "base_url": args.base_url}
+                  "reasoning_effort": args.reasoning_effort}
     commit = git_commit()
     runs = plan(configs, suites, args.model, model_opts, seeds, args.attack, args.user_sample,
                 args.injection_sample, args.sample_seed, commit)
@@ -216,8 +276,9 @@ def main(argv: list[str] | None = None) -> int:
               f"-> {len(users)} benign + {len(users) * len(injections)} attacked per config")
     print(f"  runs: {len(runs)} ({len(done)} already finished), tasks to run: {tasks_todo}")
     if per_task:
-        hours = tasks_todo * per_task / 3600
-        print(f"  estimate: {per_task:.1f} s/task measured for this model -> about {hours:.1f} h")
+        hours = tasks_todo * per_task / 3600 / max(1, args.jobs)
+        print(f"  estimate: {per_task:.1f} s/task measured for this model, {args.jobs} job(s) "
+              f"-> about {hours:.1f} h")
     else:
         print("  estimate: no earlier runs of this model to time")
     if args.dry_run:
@@ -233,17 +294,9 @@ def main(argv: list[str] | None = None) -> int:
                            "seed": args.sample_seed},
                 "runs": [asdict(r) for r in runs]}
     manifest_path.write_text(json.dumps(manifest, indent=2))
-    for i, run in enumerate(todo, 1):
-        run_dir = ROOT / "runs" / run.run_id
-        if run_dir.exists():  # interrupted earlier: keep it for inspection, start fresh
-            shutil.move(str(run_dir), str(run_dir) + f".incomplete-{int(time.time())}")
-        print(f"[{i}/{len(todo)}] {run.config} {run.suite} {run.attack} seed {run.seed} "
-              f"({run.n_tasks} tasks)", flush=True)
-        result = subprocess.run(command_for(run, configs[run.config], args), cwd=ROOT)
-        if result.returncode != 0:
-            print(f"  run failed with exit code {result.returncode}; the sweep stops here. "
-                  "Fix the cause and rerun the same command to resume.")
-            return result.returncode
+    code = execute(todo, configs, args)
+    if code:
+        return code
     print(f"done. Manifest: {manifest_path}\nAnalyse: python -m eval.stats {manifest_path}")
     return 0
 

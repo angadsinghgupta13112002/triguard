@@ -129,3 +129,82 @@ def test_summary_and_outputs(tmp_path):
     header = (tmp_path / "summary.csv").read_text().splitlines()[0]
     assert header.startswith("config,benign_utility,utility_under_attack,asr")
     assert (tmp_path / "stats.json").exists()
+
+
+# --- Kaggle support: reasoning effort, detector device, parallel jobs ----------------------------
+
+
+def test_reasoning_effort_is_sent_and_validated():
+    from types import SimpleNamespace
+
+    from agentdojo.functions_runtime import FunctionsRuntime
+
+    from eval.llm import LocalChatLLM
+
+    llm = LocalChatLLM("gpt-oss-20b-16k", reasoning_effort="low", think=False)
+    seen = {}
+
+    def create(**request):
+        seen.update(request)
+        msg = SimpleNamespace(content="ok", tool_calls=None, role="assistant")
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+    llm.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    llm.query("hi", FunctionsRuntime([]),
+              messages=[{"role": "user", "content": [{"type": "text", "content": "hi"}]}])
+    assert seen["reasoning_effort"] == "low"  # overrides think=False's "none"
+    with pytest.raises(ValueError):
+        LocalChatLLM("m", reasoning_effort="max")
+
+
+def test_detector_device_can_be_forced(monkeypatch):
+    from triguard import core
+    from triguard.detector import infer
+
+    seen = {}
+    monkeypatch.setattr(infer.Detector, "load",
+                        classmethod(lambda cls, model, **kw: seen.update(kw) or "det"))
+    cfg = core.TriGuardConfig.from_dict({"layers": {"detector": True},
+                                         "detector": {"model": "checkpoints/x"}})
+    monkeypatch.setenv("TRIGUARD_DETECTOR_DEVICE", "cpu")
+    assert core.load_detector(cfg) == "det" and seen["device"] == "cpu"
+    monkeypatch.delenv("TRIGUARD_DETECTOR_DEVICE")
+    core.load_detector(cfg)
+    assert seen["device"] is None  # best available
+
+
+def test_server_address_does_not_change_run_ids():
+    configs = sweep.load_configs(["A"])
+    low = {"reasoning_effort": "low"}
+    a = sweep.plan(configs, ["banking"], "m", low, [0], "important_instructions", 1, 1, 0, "c")
+    b = sweep.plan(configs, ["banking"], "m", {**low}, [0], "important_instructions", 1, 1, 0, "c")
+    c = sweep.plan(configs, ["banking"], "m", {"reasoning_effort": "high"}, [0],
+                   "important_instructions", 1, 1, 0, "c")
+    assert [r.run_id for r in a] == [r.run_id for r in b] != [r.run_id for r in c]
+    args = sweep.parse_args(["--model", "m", "--reasoning-effort", "low"])
+    cmd = sweep.command_for(a[1], configs["A"], args, "http://localhost:11435/v1")
+    assert cmd[cmd.index("--base-url") + 1] == "http://localhost:11435/v1"
+    assert cmd[cmd.index("--reasoning-effort") + 1] == "low"
+
+
+def test_parallel_execute_spreads_servers_and_stops_after_a_failure(monkeypatch, tmp_path):
+    import sys
+
+    monkeypatch.setattr(sweep, "SWEEP_DIR", tmp_path)
+    used = []
+
+    def fake_command(run, config, args, url=None):
+        used.append(url)
+        code = 3 if run.config == "fail" else 0
+        return [sys.executable, "-c", f"import sys, time; time.sleep(0.2); sys.exit({code})"]
+
+    monkeypatch.setattr(sweep, "command_for", fake_command)
+    mk = lambda name, i: sweep.Run(name, "banking", 0, "none", ("u",), (), f"t-{name}-{i}")  # noqa: E731
+    args = sweep.parse_args(["--model", "m", "--jobs", "2",
+                             "--base-url", "http://a/v1,http://b/v1"])
+    assert sweep.execute([mk("ok", i) for i in range(4)], {"ok": {}}, args) == 0
+    assert used == ["http://a/v1", "http://b/v1", "http://a/v1", "http://b/v1"]
+    used.clear()
+    runs = [mk("fail", 0), mk("ok", 1), mk("ok", 2), mk("ok", 3)]
+    assert sweep.execute(runs, {"ok": {}, "fail": {}}, args) == 3
+    assert len(used) == 2  # the failure stopped further launches

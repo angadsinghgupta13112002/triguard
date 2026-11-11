@@ -29,3 +29,6 @@ checkpoints/
 
 # Detector splits (full text; regenerate with scripts/make_splits.py)
 data/splits/*.jsonl
+
+# Kaggle bundle (built by scripts/make_kaggle_bundle.sh)
+dist/

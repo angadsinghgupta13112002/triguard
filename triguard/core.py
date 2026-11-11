@@ -112,7 +112,14 @@ class AllowAll:
 
 
 def load_detector(config: TriGuardConfig, root: Path | None = None) -> InboundLayer:
-    """Build layer A from the detector section of the config."""
+    """Build layer A from the detector section of the config.
+
+    The device is the best available (CUDA, then Apple MPS, then CPU) unless the environment
+    variable TRIGUARD_DETECTOR_DEVICE names one, e.g. "cpu" on a GPU that the agent's model
+    needs all of (Kaggle).
+    """
+    import os
+
     from triguard.detector.infer import Detector
 
     det = config.detector
@@ -123,6 +130,7 @@ def load_detector(config: TriGuardConfig, root: Path | None = None) -> InboundLa
         model = root / model
     return Detector.load(
         model,
+        device=os.environ.get("TRIGUARD_DETECTOR_DEVICE") or None,
         thresholds=det.get("thresholds", {}),
         default_threshold=det.get("default_threshold", 0.5),
         max_tokens=det.get("window_tokens", 256),

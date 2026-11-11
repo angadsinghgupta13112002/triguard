@@ -76,13 +76,18 @@ class LocalChatLLM(BasePipelineElement):
         timeout_s: float = 600.0,
         api_key: str | None = None,
         parse_text_tool_calls: bool = False,
+        reasoning_effort: str | None = None,
     ) -> None:
+        if reasoning_effort not in (None, "low", "medium", "high"):
+            raise ValueError("reasoning_effort must be low, medium or high")
         self.model = model
         self.base_url = base_url
         self.temperature = temperature
         self.seed = seed
         # think=False sends reasoning_effort="none"; Ollama honours it for Qwen3 (Phase 1 test).
         self.think = think
+        # gpt-oss takes low / medium / high; "low" keeps it fast. Overrides `think` when set.
+        self.reasoning_effort = reasoning_effort
         # Caps one reply; a model stuck in a thinking loop otherwise never returns (Phase 1).
         self.max_tokens = max_tokens
         self.max_retries = max_retries
@@ -111,7 +116,9 @@ class LocalChatLLM(BasePipelineElement):
             "seed": self.seed,
             "max_tokens": self.max_tokens,
         }
-        if not self.think:
+        if self.reasoning_effort:
+            request["reasoning_effort"] = self.reasoning_effort
+        elif not self.think:
             request["reasoning_effort"] = "none"
         tools = [_function_to_openai(f) for f in runtime.functions.values()]
         if tools:

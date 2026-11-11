@@ -55,7 +55,8 @@ filterwarnings = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["runs", "data", "checkpoints"]
+# The Kaggle notebook is mostly IPython shell lines ("!cmd {var}"), which ruff misreads.
+extend-exclude = ["runs", "data", "checkpoints", "dist", "kaggle/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
