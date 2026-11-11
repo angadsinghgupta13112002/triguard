@@ -130,6 +130,17 @@ def load_detector(config: TriGuardConfig, root: Path | None = None) -> InboundLa
     )
 
 
+def load_action_check(config: TriGuardConfig, root: Path | None = None) -> OutboundLayer:
+    """Build layer C from config: action_check.registry (default config/sensitive_tools.yaml)."""
+    from triguard.provenance import ProvenanceChecker, SensitiveRegistry
+
+    section = config.extra.get("action_check") or {}
+    path = Path(section.get("registry", "config/sensitive_tools.yaml"))
+    if not path.is_absolute() and root is not None:
+        path = root / path
+    return ProvenanceChecker(SensitiveRegistry.load(path))
+
+
 class TriGuard:
     """One session = one user task. Holds the user prompt and every tool output seen so far."""
 

@@ -1,12 +1,14 @@
-# TriGuard configuration. Layers A (detector) and B (spotlight) are built; C arrives in Phase 4.
+# TriGuard configuration. All three layers are built: A (detector), B (spotlight), C (action check).
 # The detector section is written by `python -m triguard.detector.train`.
 layers:
   detector: true
   spotlight: true
-  action_check: false
+  action_check: true
 fail_closed: true
 layer_timeout_s: 10.0
 log_dir: runs/
+action_check:
+  registry: config/sensitive_tools.yaml
 detector:
   model: checkpoints/20261109-221822-deberta-v3-small
   window_tokens: 256

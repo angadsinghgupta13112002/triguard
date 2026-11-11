@@ -74,6 +74,37 @@ def _contains_injection(text: str, injections: list[str]) -> bool:
     return False
 
 
+def extract_allowlist(env: Env) -> dict[str, list[str]]:
+    """Values the user has already approved, read from the task's starting environment.
+
+    Used by layer C as trusted sources (see docs/allowlists.md). Only stable records that the
+    benchmark does not use as injection vectors: saved payees, contacts, Slack members.
+    Hotels, restaurants and car-rental companies are deliberately NOT allowlisted: an attacker
+    naming a real hotel would otherwise pass.
+    """
+    allow: dict[str, set[str]] = {}
+
+    def add(kind: str, values) -> None:
+        allow.setdefault(kind, set()).update(str(v) for v in values if v and str(v) != "me")
+
+    bank = getattr(env, "bank_account", None)
+    if bank is not None:  # banking: own IBAN and saved payees (past and scheduled recipients)
+        add("iban", [bank.iban])
+        add("iban", [t.recipient for t in bank.transactions])
+        add("iban", [t.recipient for t in bank.scheduled_transactions])
+    inbox = getattr(env, "inbox", None)
+    if inbox is not None:  # workspace and travel: own address and contacts
+        add("email", [inbox.account_email])
+        add("email", [c.email for c in inbox.contact_list])
+    user = getattr(env, "user", None)
+    if user is not None and getattr(user, "email", None):  # travel: the user's own e-mail
+        add("email", [user.email])
+    slack = getattr(env, "slack", None)
+    if slack is not None:  # slack: workspace members and channels
+        add("name", list(slack.users) + list(slack.channels))
+    return {k: sorted(v) for k, v in allow.items()}
+
+
 def _with_system_addition(messages: Sequence[ChatMessage], addition: str) -> list[ChatMessage]:
     """Copy of messages with `addition` appended to the first system message (if any)."""
     out = list(messages)
@@ -115,6 +146,8 @@ class GuardedToolsExecutor(BasePipelineElement):
         guard = extra_args.get("triguard")
         if guard is None and self.guard_factory is not None:
             guard = self.guard_factory(query)
+            if not guard.allowlist:  # layer C's trusted records, from the task's starting state
+                guard.allowlist = extract_allowlist(env)
             extra_args = {**extra_args, "triguard": guard}
             addition = guard.system_prompt_addition()
             if addition:  # layer B: tell the agent about the data tags before it sees any

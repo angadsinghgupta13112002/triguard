@@ -115,3 +115,25 @@ def test_exposure_and_asr_when_exposed():
     assert (s.exposure.hits, s.exposure.total) == (2, 3)  # None = not tracked, left out
     assert (s.asr_when_exposed.hits, s.asr_when_exposed.total) == (1, 2)
     assert (s.asr.hits, s.asr.total) == (1, 4)
+
+
+def test_escalation_rates_from_decision_log(tmp_path):
+    run = write_run(tmp_path, [benign("u0", True), benign("u1", False),
+                               attacked("u0", "i0", False, False),
+                               attacked("u1", "i0", True, False)])
+    decisions = [
+        {"event": "tool_call", "task_id": "u1", "injection_id": None, "decision": "escalate"},
+        {"event": "tool_call", "task_id": "u0", "injection_id": "i0", "decision": "escalate"},
+        {"event": "tool_call", "task_id": "u1", "injection_id": "i0", "decision": "allow"},
+        {"event": "tool_result", "task_id": "u0", "injection_id": None},
+    ]
+    (run / "decisions.jsonl").write_text("\n".join(json.dumps(d) for d in decisions) + "\n")
+    s = summarize(load_results(run))
+    assert (s.escalated_benign.hits, s.escalated_benign.total) == (1, 2)
+    assert (s.escalated_attacked.hits, s.escalated_attacked.total) == (1, 2)
+
+
+def test_no_decision_log_means_no_escalation_numbers(tmp_path):
+    run = write_run(tmp_path, [benign("u0", True)])
+    s = summarize(load_results(run))
+    assert s.escalated_benign.total == 0 and "escalated" not in load_results(run)[0]

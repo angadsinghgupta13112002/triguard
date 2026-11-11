@@ -179,7 +179,13 @@ def main(argv: list[str] | None = None) -> int:
         parse_text_tool_calls=args.parse_text_tool_calls,
     )
     from triguard.adapters.agentdojo import TASK_CONTEXT, TaskContext
-    from triguard.core import DecisionLogger, TriGuard, TriGuardConfig, load_detector
+    from triguard.core import (
+        DecisionLogger,
+        TriGuard,
+        TriGuardConfig,
+        load_action_check,
+        load_detector,
+    )
     from triguard.spotlight import QuarantineStore
 
     tg_config, guard_factory, label = None, None, "none"
@@ -195,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
             tg_config.action_check_on = "C" in letters
         label = tg_config.label
         detector = load_detector(tg_config, ROOT) if tg_config.detector_on else None
+        action_check = load_action_check(tg_config, ROOT) if tg_config.action_check_on else None
 
         def guard_factory(user_prompt: str) -> TriGuard:
             ctx = TASK_CONTEXT.get()
@@ -203,8 +210,8 @@ def main(argv: list[str] | None = None) -> int:
                 "injection_id": ctx.injection_task, "config": ctx.config_label, "seed": ctx.seed}
             logger = DecisionLogger(run_dir_holder["dir"] / "decisions.jsonl", fields)
             store = QuarantineStore(run_dir_holder["dir"] / "quarantine.jsonl", fields)
-            return TriGuard(tg_config, user_prompt, detector=detector, logger=logger,
-                            quarantine_store=store, session_seed=args.seed)
+            return TriGuard(tg_config, user_prompt, detector=detector, action_check=action_check,
+                            logger=logger, quarantine_store=store, session_seed=args.seed)
 
     pipeline = build_pipeline(llm, args.defense, guard_factory, label)
 

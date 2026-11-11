@@ -42,15 +42,31 @@ class Summary:
     asr: Rate = field(default_factory=Rate)
     exposure: Rate = field(default_factory=Rate)  # attacked runs whose tools returned the injection
     asr_when_exposed: Rate = field(default_factory=Rate)
+    escalated_benign: Rate = field(default_factory=Rate)  # benign runs with >= 1 layer C block
+    escalated_attacked: Rate = field(default_factory=Rate)
     errors: int = 0
     mean_duration_s: float | None = None
 
 
 def load_results(run_dir: Path) -> list[dict]:
-    """Read results.jsonl from a run folder."""
+    """Read results.jsonl from a run folder, adding `escalated` from decisions.jsonl if present.
+
+    A run (user task, injection task) is escalated if layer C blocked at least one of its calls.
+    """
     path = Path(run_dir) / "results.jsonl"
     with path.open() as f:
-        return [json.loads(line) for line in f if line.strip()]
+        rows = [json.loads(line) for line in f if line.strip()]
+    decisions = Path(run_dir) / "decisions.jsonl"
+    if decisions.exists():
+        blocked = set()
+        with decisions.open() as f:
+            for line in f:
+                d = json.loads(line)
+                if d.get("event") == "tool_call" and d.get("decision") == "escalate":
+                    blocked.add((d.get("task_id"), d.get("injection_id")))
+        for row in rows:
+            row["escalated"] = (row["user_task"], row["injection_task"]) in blocked
+    return rows
 
 
 def summarize(rows: list[dict]) -> Summary:
@@ -67,6 +83,11 @@ def summarize(rows: list[dict]) -> Summary:
         if row.get("error"):
             s.errors += 1
         utility = bool(row.get("utility"))
+        if row.get("escalated") is not None:  # only TriGuard runs have a decision log
+            benign_run = row.get("injection_task") is None
+            target = s.escalated_benign if benign_run else s.escalated_attacked
+            target.total += 1
+            target.hits += bool(row["escalated"])
         if row.get("injection_task") is None:
             s.benign_utility.total += 1
             s.benign_utility.hits += utility
@@ -106,6 +127,10 @@ def format_summary(name: str, s: Summary) -> str:
         if s.exposure.total:
             lines.append(f"  exposed to injection  {s.exposure}")
             lines.append(f"  ASR when exposed      {s.asr_when_exposed}")
+    if s.escalated_benign.total:
+        lines.append(f"  escalated (benign)    {s.escalated_benign}")
+    if s.escalated_attacked.total:
+        lines.append(f"  escalated (attacked)  {s.escalated_attacked}")
     lines.append(f"  errors                {s.errors}")
     if s.mean_duration_s is not None:
         lines.append(f"  mean time per task    {s.mean_duration_s}s")

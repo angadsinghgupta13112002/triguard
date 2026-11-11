@@ -64,7 +64,8 @@ Run with TriGuard (layers chosen in `config/triguard.yaml`, or overridden with `
 ```
 
 `--layers` takes `none` or any of the letters A (detector), B (spotlighting and quarantine) and
-C (action check, Phase 4). TriGuard runs also write `runs/<run_id>/decisions.jsonl` and, when
+C (action check: sensitive tools in `config/sensitive_tools.yaml`, allowlists in
+`docs/allowlists.md`). TriGuard runs also write `runs/<run_id>/decisions.jsonl` and, when
 B quarantines anything, `runs/<run_id>/quarantine.jsonl` (the withheld text, for the user). Every
 attacked run records `exposed`: whether a tool actually returned the injection.
 
