@@ -21,7 +21,8 @@ system Python is not used).
 ```bash
 uv python install 3.11
 uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"
+uv pip install --python .venv/bin/python -e ".[dev,eval,detector,data]"
+.venv/bin/pytest -q   # should pass; the full test suite needs every extra above
 ```
 
 ## Local model (Ollama)
@@ -78,7 +79,6 @@ for any OpenAI-compatible server (vLLM on a GPU cluster, or a hosted provider). 
 ## Build the detector dataset
 
 ```bash
-uv pip install --python .venv/bin/python -e ".[dev,data]"
 .venv/bin/python scripts/fetch_datasets.py      # public datasets -> data/raw/ (gitignored)
 .venv/bin/python scripts/make_splits.py         # -> data/splits/{train,val,test}.jsonl
 .venv/bin/python scripts/check_contamination.py # must print CLEAN
