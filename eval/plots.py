@@ -47,6 +47,12 @@ def _style(ax, title: str, xlabel: str | None, ylabel: str | None) -> None:
     ax.set_axisbelow(True)
 
 
+def _wrap(text: str, width: int) -> str:
+    import textwrap
+
+    return "\n".join(textwrap.wrap(text, width))
+
+
 def _ordered(names) -> list[str]:
     known = [n for n in CONFIG_ORDER if n in names]
     return known + sorted(n for n in names if n not in CONFIG_ORDER)
@@ -73,10 +79,16 @@ def plot_asr_vs_utility(result: dict, out: Path) -> Path:
     fig, ax = plt.subplots(figsize=(7, 4.6), dpi=200, facecolor=SURFACE)
     _style(ax, "Attack success vs benign utility (lower-right is better)",
            "Benign utility", "Attack success rate")
+    # Configurations with identical results share one point and one label, so labels never pile up.
+    groups: dict[tuple[float, float], list[str]] = {}
     for name, util, _, asr, _ in rows:
+        groups.setdefault((round(util, 6), round(asr, 6)), []).append(name)
+    for (util, asr), names in groups.items():
         ax.scatter([util], [asr], s=60, color=SERIES[0], edgecolor=SURFACE, linewidth=2, zorder=3)
-        ax.annotate(name, (util, asr), xytext=(6, 5), textcoords="offset points",
-                    fontsize=9, color=INK)
+        label = names[0] if len(names) == 1 else (
+            f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34))
+        ax.annotate(label, (util, asr), xytext=(8, 6), textcoords="offset points",
+                    fontsize=9, color=INK, va="bottom")
     ax.set_xlim(-0.03, 1.03)
     ax.set_ylim(-0.03, 1.03)
     n = rows[0][2] if rows else 0
@@ -115,6 +127,10 @@ def plot_asr_by_suite(manifest: dict, out: Path) -> Path:
                 ys.append(v)
         ax.bar(xs, ys, width=width * 0.92, color=SERIES[j], label=suite, edgecolor=SURFACE,
                linewidth=1)
+        # Value labels, so a 0% bar (invisible as a bar) still reads as a measured zero.
+        for x, y in zip(xs, ys, strict=True):
+            ax.text(x, y + 0.015, f"{y:.0%}", ha="center", va="bottom", fontsize=7,
+                    color=INK_SECONDARY)
     ax.set_xticks(range(len(configs)), configs, rotation=30, ha="right")
     ax.set_ylim(0, 1.03)
     ax.legend(frameon=False, fontsize=9, labelcolor=INK, ncol=len(suites), loc="upper right")
@@ -138,8 +154,8 @@ def plot_stacking_ratio(result: dict, out: Path) -> Path:
     ax.set_xlim(-1, 1)
     if r["r"] is None:
         ax.set_ylim(0, 2)
-        ax.text(0, 1.35, f"r undefined: {r.get('note') or 'not enough data'}", ha="center",
-                fontsize=9, color=INK)
+        reason = (r.get("note") or "not enough data").removeprefix("undefined: ")
+        ax.text(0, 1.35, f"r is undefined: {reason}", ha="center", fontsize=9, color=INK)
     else:
         lo = r["lo"] if r["lo"] is not None else r["r"]
         hi = r["hi"] if r["hi"] is not None else r["r"]

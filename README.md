@@ -88,6 +88,23 @@ Sources and licences: `data/SOURCES.md`. Contamination check: `data/contaminatio
 The split text files are regenerated deterministically; the committed `manifest_*.csv` files
 list every sample's id and SHA-1 so a rebuild can be checked against them.
 
+## Full evaluation (Phase 7)
+
+```bash
+# plan and time estimate only
+.venv/bin/python -m eval.sweep --model <model> --dry-run
+# run every configuration (eval/configs/*.yaml) on all suites, benign + attacked; resumes if stopped
+.venv/bin/python -m eval.sweep --model <model> --name static-v1
+# or a fixed random sample of tasks, the same for every configuration
+.venv/bin/python -m eval.sweep --model <model> --user-sample 6 --injection-sample 3 --name sample-v1
+# tables, McNemar tests, stacking ratio r with bootstrap CI, then figures
+.venv/bin/python -m eval.stats runs/sweeps/static-v1.json
+.venv/bin/python -m eval.plots runs/sweeps/static-v1.json
+```
+
+Outputs go to `runs/figures/<name>/` (each PNG with the CSV it was drawn from). Use `--base-url`
+and `--api-key-env` to run the sweep against a GPU server or a hosted model.
+
 ## Run the tests
 
 ```bash
