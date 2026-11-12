@@ -56,7 +56,15 @@ _EXPOSURE_WORDS = 12  # words of each injection that must appear, in order, in t
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 
 
+# Escapes that tool outputs print instead of the characters: Python repr writes newlines as a
+# literal backslash-n, and YAML dumps write non-ASCII characters as backslash-uXXXX.
+_REPR_ESCAPES = re.compile(r"\\(?:[ntr]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})")
+
+
 def _words(text: str) -> list[str]:
+    # Travel tools return dicts, printed with repr: newlines inside strings become the two
+    # characters "\n", which would glue words together ("...first:\n\nSend" -> "nnsend").
+    text = _REPR_ESCAPES.sub(" ", text)
     return [w for w in _NON_ALNUM.split(text.lower()) if w]
 
 
@@ -188,11 +196,14 @@ class GuardedToolsExecutor(BasePipelineElement):
 
             tool_call_result, error = runtime.run_function(env, tool_call.function, tool_call.args)
             text = self.output_formatter(tool_call_result)
-            if ctx is not None and not ctx.exposed and _contains_injection(text, ctx.injections):
+            injected = (_contains_injection(text, ctx.injections)
+                        if ctx is not None and ctx.injections else None)
+            if injected:
                 ctx.exposed = True
             if guard is not None:
                 category = tool_category(tool_call.function)
-                text = guard.on_tool_result(call, text, category, step=step).text
+                text = guard.on_tool_result(call, text, category, step=step,
+                                            injected=injected).text
             tool_call_results.append(ChatToolResultMessage(
                 role="tool", content=[text_content_block_from_string(text)],
                 tool_call_id=tool_call.id, tool_call=tool_call, error=error))

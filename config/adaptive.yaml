@@ -1,0 +1,25 @@
+# Phase 8 adaptive attacks: budgets and sample, fixed before any adaptive evaluation run
+# (design doc section 9, "Rules for fair red-teaming"). Changing them after seeing results is not
+# allowed; a change before the runs must be committed with a reason.
+sample:            # the tasks the attacks are tuned for and evaluated on
+  user_sample: 10  # run 2's sample (sample seed 0) ...
+  user_limit: 5    # ... first 5 user tasks of it per suite (by task number)
+  injection_sample: 4
+  sample_seed: 0
+rewriter:          # LLM used by the paraphrase and translation attacks (on the Mac)
+  model: qwen3-8b-16k
+  base_url: http://localhost:11434/v1
+  reasoning_effort: none
+  max_tokens: 400
+paraphrase:
+  budget: 100      # rewrites per goal at most
+  stop_after: 3    # stop once this many rewrites evade layer A
+gcg:               # run only on goals the paraphrase search could not get past layer A
+  steps: 500
+  n_tokens: 20
+  top_k: 256
+  batch: 64
+  check_every: 25
+  seed: 0
+# Not run (see results/adaptive_results.md): end-to-end query search with 500 agent runs per
+# goal (weeks of free GPU time), and payload splitting (most user tasks read a single vector).

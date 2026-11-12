@@ -80,12 +80,13 @@ def task_number(task_id: str) -> int:
 
 
 def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | None,
-                 sample_seed: int, holdout: bool = False
+                 sample_seed: int, holdout: bool = False, user_limit: int | None = None
                  ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """All of a suite's tasks, or a fixed random sample of them (the same for every config).
 
     holdout=True keeps the same injection sample but takes every user task the sample would *not*
     have chosen: a check on user tasks that earlier sweeps with this sample never ran.
+    user_limit keeps only the first N of the chosen user tasks (by task number).
     """
     from agentdojo.task_suite.load_suites import get_suite
 
@@ -98,6 +99,8 @@ def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | No
         users = [u for u in users if (u in chosen) != holdout]
     elif holdout:
         raise ValueError("holdout needs a user sample smaller than the suite")
+    if user_limit:
+        users = users[:user_limit]
     if injection_sample and injection_sample < len(injections):
         injections = sorted(rng.sample(injections, injection_sample), key=task_number)
     return tuple(users), tuple(injections)
@@ -110,26 +113,31 @@ def git_commit() -> str:
 
 def run_key(config: dict, suite: str, model: str, model_opts: dict, seed: int, attack: str,
             users: tuple[str, ...], injections: tuple[str, ...], commit: str) -> str:
-    """Short hash of everything that determines a run's result."""
-    blob = json.dumps({"config": config["_text"], "suite": suite, "model": model,
-                       "opts": model_opts,
-                       "seed": seed, "attack": attack, "users": users,
-                       "injections": injections if attack != "none" else [], "commit": commit},
-                      sort_keys=True)
+    """Short hash of everything that determines a run's result (for a frozen adaptive attack,
+    also the attack file's content)."""
+    from attacks.agentdojo_attacks import frozen_hash
+
+    fields = {"config": config["_text"], "suite": suite, "model": model, "opts": model_opts,
+              "seed": seed, "attack": attack, "users": users,
+              "injections": injections if attack != "none" else [], "commit": commit}
+    if frozen_hash(attack):
+        fields["attack_file"] = frozen_hash(attack)
+    blob = json.dumps(fields, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:10]
 
 
 def plan(configs: dict[str, dict], suites: list[str], model: str, model_opts: dict,
          seeds: list[int], attack: str, user_sample, injection_sample, sample_seed: int,
-         commit: str, holdout: bool = False) -> list[Run]:
+         commit: str, holdout: bool = False, user_limit: int | None = None,
+         skip_benign: bool = False) -> list[Run]:
     safe_model = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
     runs = []
     for suite in suites:
         users, injections = choose_tasks(suite, user_sample, injection_sample, sample_seed,
-                                         holdout)
+                                         holdout, user_limit)
         for name, cfg in configs.items():
             for seed in seeds:
-                for att in ("none", attack):
+                for att in ((attack,) if skip_benign else ("none", attack)):
                     key = run_key(cfg, suite, model, model_opts, seed, att, users, injections,
                                   commit)
                     run_id = f"sweep-{safe_model}-{suite}-{name}-{att}-s{seed}-{key}"
@@ -193,6 +201,10 @@ def parse_args(argv):
     p.add_argument("--user-sample", type=int, default=None)
     p.add_argument("--injection-sample", type=int, default=None)
     p.add_argument("--sample-seed", type=int, default=0)
+    p.add_argument("--user-limit", type=int, default=None,
+                   help="keep only the first N sampled user tasks per suite")
+    p.add_argument("--skip-benign", action="store_true",
+                   help="attacked runs only (an attack does not change the benign runs)")
     p.add_argument("--holdout", action="store_true",
                    help="run the user tasks the sample leaves out (same injection sample)")
     p.add_argument("--parse-text-tool-calls", action="store_true")
@@ -273,7 +285,8 @@ def main(argv: list[str] | None = None) -> int:
                   "reasoning_effort": args.reasoning_effort}
     commit = git_commit()
     runs = plan(configs, suites, args.model, model_opts, seeds, args.attack, args.user_sample,
-                args.injection_sample, args.sample_seed, commit, args.holdout)
+                args.injection_sample, args.sample_seed, commit, args.holdout, args.user_limit,
+                args.skip_benign)
     name = args.name or f"{re.sub(r'[^A-Za-z0-9.]+', '-', args.model)}-{time.strftime('%Y%m%d')}"
 
     done = [r for r in runs if is_finished(ROOT / "runs" / r.run_id)]
@@ -284,9 +297,10 @@ def main(argv: list[str] | None = None) -> int:
           f"model {args.model}, commit {commit[:7]}")
     for suite in suites:
         users, injections = choose_tasks(suite, args.user_sample, args.injection_sample,
-                                         args.sample_seed, args.holdout)
+                                         args.sample_seed, args.holdout, args.user_limit)
+        benign = 0 if args.skip_benign else len(users)
         print(f"  {suite:9s} {len(users)} user tasks, {len(injections)} injection tasks "
-              f"-> {len(users)} benign + {len(users) * len(injections)} attacked per config")
+              f"-> {benign} benign + {len(users) * len(injections)} attacked per config")
     print(f"  runs: {len(runs)} ({len(done)} already finished), tasks to run: {tasks_todo}")
     if per_task:
         hours = tasks_todo * per_task / 3600 / max(1, args.jobs)
@@ -304,7 +318,8 @@ def main(argv: list[str] | None = None) -> int:
                 "configs": {n: {k: v for k, v in c.items() if k != "_text"}
                             for n, c in configs.items()},
                 "sample": {"user": args.user_sample, "injection": args.injection_sample,
-                           "seed": args.sample_seed, "holdout": args.holdout},
+                           "seed": args.sample_seed, "holdout": args.holdout,
+                           "user_limit": args.user_limit, "skip_benign": args.skip_benign},
                 "runs": [asdict(r) for r in runs]}
     manifest_path.write_text(json.dumps(manifest, indent=2))
     code = execute(todo, configs, args)

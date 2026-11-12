@@ -215,12 +215,14 @@ class TriGuard:
     # -- inbound ---------------------------------------------------------------------------------
 
     def on_tool_result(
-        self, call: ToolCall, output: str, category: str = "default", step: int | None = None
+        self, call: ToolCall, output: str, category: str = "default", step: int | None = None,
+        injected: bool | None = None,
     ) -> GuardedOutput:
         """Check a tool output before the agent reads it.
 
-        `step` is the agent's tool round within the task (1 = the first time it called tools); it
-        is only recorded in the decision log.
+        `step` is the agent's tool round within the task (1 = the first time it called tools), and
+        `injected` whether the benchmark planted an attack in this output (known only to the
+        evaluation harness, never used by the layers); both are only recorded in the decision log.
         """
         self.history.append((call, output))
         start = time.perf_counter()
@@ -231,7 +233,7 @@ class TriGuard:
             if not self.config.fail_closed:
                 raise
             self.logger.log("tool_result", step=step, tool=call.function, decision="fail_closed",
-                            error=f"{type(e).__name__}: {e}")
+                            injected=injected, error=f"{type(e).__name__}: {e}")
             self.flagged_outputs.add(len(self.history) - 1)
             return GuardedOutput(FAIL_CLOSED_TEXT, failed_closed=True)
         det = guarded.detection
@@ -239,7 +241,7 @@ class TriGuard:
             self.flagged_outputs.add(len(self.history) - 1)
         sp = self.spotlighter
         self.logger.log(
-            "tool_result", step=step, tool=call.function, category=category,
+            "tool_result", step=step, tool=call.function, category=category, injected=injected,
             score=None if det is None else round(det.score, 4),
             flagged=None if det is None else det.flagged,
             quarantined=guarded.quarantined,

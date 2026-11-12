@@ -149,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     from agentdojo.logging import Logger, NullLogger
     from agentdojo.task_suite.load_suites import get_suite
 
+    import attacks.agentdojo_attacks  # noqa: F401 - registers the frozen adaptive attacks
     from eval.llm import DEFAULT_BASE_URL, LocalChatLLM
 
     class QuietTraceLogger(NullLogger):
