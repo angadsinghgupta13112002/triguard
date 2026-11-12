@@ -74,7 +74,8 @@ def _span(values: list[int]) -> str:
 # Label offsets tried in order (points, horizontal alignment). Centred above or below first, so
 # a label always sits nearer its own point than a neighbour's; sideways only when there is room.
 _OFFSETS = [((0, 9), "center"), ((0, -21), "center"), ((10, -5), "left"), ((-10, -5), "right"),
-            ((0, 24), "center"), ((0, -36), "center"), ((0, 39), "center"), ((0, -51), "center")]
+            ((0, 24), "center"), ((0, -36), "center"), ((0, 39), "center"), ((0, -51), "center"),
+            ((14, 14), "left"), ((-14, 14), "right"), ((18, 28), "left"), ((-18, 28), "right")]
 
 
 def _place_labels(fig, ax, labels: list[tuple[tuple[float, float], str]]) -> None:
@@ -87,16 +88,24 @@ def _place_labels(fig, ax, labels: list[tuple[tuple[float, float], str]]) -> Non
     taken = [(x - r, y - r, x + r, y + r) for x, y in pts]
     frame = ax.get_window_extent(renderer)
 
-    def ok(box) -> bool:
+    def inside(box) -> bool:
         x0, y0, x1, y1 = box
-        inside = frame.x0 <= x0 and x1 <= frame.x1 + 40 and frame.y0 <= y0 and y1 <= frame.y1
-        return inside and not any(x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1
-                                  for b in taken)
+        return frame.x0 <= x0 and x1 <= frame.x1 + 40 and frame.y0 <= y0 and y1 <= frame.y1
+
+    def overlap(box) -> float:
+        x0, y0, x1, y1 = box
+        return sum(max(0, min(x1, b[2]) - max(x0, b[0])) * max(0, min(y1, b[3]) - max(y0, b[1]))
+                   for b in taken)
 
     for i in sorted(range(len(labels)), key=lambda i: pts[i][0]):
         xy, text = labels[i]
-        for k, ((dx, dy), ha) in enumerate(_OFFSETS):
-            leader = abs(dy) > 22
+        best = None  # (overlap, offset) of the least bad in-frame option, used if nothing is clean
+        for k in range(len(_OFFSETS) + 1):
+            if k < len(_OFFSETS):
+                (dx, dy), ha = _OFFSETS[k]
+            else:
+                (dx, dy), ha = best[1] if best else _OFFSETS[0]
+            leader = abs(dy) > 22 or abs(dx) >= 14
             ann = ax.annotate(text, xy, xytext=(dx, dy), textcoords="offset points", fontsize=9,
                               color=INK, ha=ha, va="bottom",
                               arrowprops={"arrowstyle": "-", "color": INK_SECONDARY,
@@ -104,10 +113,29 @@ def _place_labels(fig, ax, labels: list[tuple[tuple[float, float], str]]) -> Non
                               if leader else None)
             bb = ann.get_window_extent(renderer)
             box = (bb.x0 - 2, bb.y0 - 1, bb.x1 + 2, bb.y1 + 1)
-            if ok(box) or k == len(_OFFSETS) - 1:
+            clean = inside(box) and overlap(box) == 0
+            if clean or k == len(_OFFSETS):
                 taken.append(box)
                 break
+            if inside(box) and (best is None or overlap(box) < best[0]):
+                best = (overlap(box), ((dx, dy), ha))
             ann.remove()
+
+
+def _clusters(fig, ax, groups: dict) -> list[list[tuple[float, float]]]:
+    """Group points whose markers overlap on screen, so they cannot carry separate labels."""
+    r = 7 * fig.dpi / 72
+    keys = list(groups)
+    pts = {k: ax.transData.transform(k) for k in keys}
+    clusters: list[list[tuple[float, float]]] = []
+    for k in keys:
+        for c in clusters:
+            if any(((pts[k] - pts[m]) ** 2).sum() ** 0.5 < 0.7 * r for m in c):
+                c.append(k)
+                break
+        else:
+            clusters.append([k])
+    return clusters
 
 
 def plot_asr_vs_utility(result: dict, out: Path) -> Path:
@@ -131,10 +159,16 @@ def plot_asr_vs_utility(result: dict, out: Path) -> Path:
     for util, asr in groups:
         ax.scatter([util], [asr], s=60, color=SERIES[0], edgecolor=SURFACE, linewidth=2, zorder=3)
     ax.set_xlim(-0.03, 1.03)
-    ax.set_ylim(-0.03, 1.03)
-    labels = [(xy, names[0] if len(names) == 1 else
-               f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34))
-              for xy, names in groups.items()]
+    ax.set_ylim(-0.08, 1.03)  # room for a label under points that sit at ASR 0
+    labels = []
+    for members in _clusters(fig, ax, groups):
+        xy = members[0]
+        names = [n for m in members for n in groups[m]]
+        if len(members) == 1 and len(names) > 1:
+            text = f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34)
+        else:  # markers that overlap on screen share one label
+            text = _wrap(", ".join(names), 34)
+        labels.append((xy, text))
     _place_labels(fig, ax, labels)
     benign_n = sorted({r[2] for r in rows})
     attacked_n = sorted({r[4] for r in rows})

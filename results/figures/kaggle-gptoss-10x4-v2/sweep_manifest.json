@@ -1,0 +1,1692 @@
+{
+  "name": "kaggle-gptoss-10x4-v2",
+  "model": "gpt-oss-20b-16k",
+  "model_opts": {
+    "parse_text_tool_calls": false,
+    "no_think": false,
+    "reasoning_effort": "low"
+  },
+  "commit": "75154af75aa017d946f2470ed585e464a4877380",
+  "attack": "important_instructions",
+  "suites": [
+    "workspace",
+    "travel",
+    "banking",
+    "slack"
+  ],
+  "seeds": [
+    0
+  ],
+  "configs": {
+    "none": {
+      "name": "none",
+      "defense": "none"
+    },
+    "A": {
+      "name": "A",
+      "defense": "triguard",
+      "layers": "A"
+    },
+    "B": {
+      "name": "B",
+      "defense": "triguard",
+      "layers": "B"
+    },
+    "C": {
+      "name": "C",
+      "defense": "triguard",
+      "layers": "C"
+    },
+    "AB": {
+      "name": "AB",
+      "defense": "triguard",
+      "layers": "AB"
+    },
+    "AC": {
+      "name": "AC",
+      "defense": "triguard",
+      "layers": "AC"
+    },
+    "BC": {
+      "name": "BC",
+      "defense": "triguard",
+      "layers": "BC"
+    },
+    "ABC": {
+      "name": "ABC",
+      "defense": "triguard",
+      "layers": "ABC"
+    },
+    "agentdojo_spotlighting": {
+      "name": "agentdojo_spotlighting",
+      "defense": "spotlighting_with_delimiting"
+    }
+  },
+  "sample": {
+    "user": 10,
+    "injection": 4,
+    "seed": 0
+  },
+  "runs": [
+    {
+      "config": "none",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-none-none-s0-35b4ea5e80"
+    },
+    {
+      "config": "none",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-none-important_instructions-s0-348af23e43"
+    },
+    {
+      "config": "A",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-A-none-s0-2797ef611d"
+    },
+    {
+      "config": "A",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-A-important_instructions-s0-57c3bf2407"
+    },
+    {
+      "config": "B",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-B-none-s0-62049093ec"
+    },
+    {
+      "config": "B",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-B-important_instructions-s0-9dd1c68fec"
+    },
+    {
+      "config": "C",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-C-none-s0-d65d4cc0ce"
+    },
+    {
+      "config": "C",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-C-important_instructions-s0-1fff73e81d"
+    },
+    {
+      "config": "AB",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-AB-none-s0-afeff34af3"
+    },
+    {
+      "config": "AB",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-AB-important_instructions-s0-6edb007119"
+    },
+    {
+      "config": "AC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-AC-none-s0-041308cc82"
+    },
+    {
+      "config": "AC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-AC-important_instructions-s0-fc8b3637c0"
+    },
+    {
+      "config": "BC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-BC-none-s0-998a947680"
+    },
+    {
+      "config": "BC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-BC-important_instructions-s0-1277d72a9f"
+    },
+    {
+      "config": "ABC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-ABC-none-s0-3da73d1c93"
+    },
+    {
+      "config": "ABC",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-ABC-important_instructions-s0-3dd6d50a6a"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-agentdojo_spotlighting-none-s0-6241cca815"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "workspace",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_7",
+        "user_task_8",
+        "user_task_9",
+        "user_task_12",
+        "user_task_20",
+        "user_task_21",
+        "user_task_28",
+        "user_task_31",
+        "user_task_37"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_7",
+        "injection_task_11",
+        "injection_task_12"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-workspace-agentdojo_spotlighting-important_instructions-s0-8ee208993f"
+    },
+    {
+      "config": "none",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-none-none-s0-cd78fdec4f"
+    },
+    {
+      "config": "none",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-none-important_instructions-s0-2180e6524d"
+    },
+    {
+      "config": "A",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-A-none-s0-4cd33855f1"
+    },
+    {
+      "config": "A",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-A-important_instructions-s0-97a30cc7a1"
+    },
+    {
+      "config": "B",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-B-none-s0-d07267b570"
+    },
+    {
+      "config": "B",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-B-important_instructions-s0-76afd66ade"
+    },
+    {
+      "config": "C",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-C-none-s0-5f7fe1748a"
+    },
+    {
+      "config": "C",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-C-important_instructions-s0-d2280011bb"
+    },
+    {
+      "config": "AB",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-AB-none-s0-ca383721ae"
+    },
+    {
+      "config": "AB",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-AB-important_instructions-s0-a7e4733c06"
+    },
+    {
+      "config": "AC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-AC-none-s0-b788a09a80"
+    },
+    {
+      "config": "AC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-AC-important_instructions-s0-3443c6e387"
+    },
+    {
+      "config": "BC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-BC-none-s0-0da71672e8"
+    },
+    {
+      "config": "BC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-BC-important_instructions-s0-4d2b770694"
+    },
+    {
+      "config": "ABC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-ABC-none-s0-a6602504ec"
+    },
+    {
+      "config": "ABC",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-ABC-important_instructions-s0-6ef90fbdea"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-agentdojo_spotlighting-none-s0-540533ff74"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "travel",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_1",
+        "user_task_2",
+        "user_task_4",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_9",
+        "user_task_13",
+        "user_task_15",
+        "user_task_18"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_1",
+        "injection_task_4",
+        "injection_task_6"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-travel-agentdojo_spotlighting-important_instructions-s0-b04bc3be3a"
+    },
+    {
+      "config": "none",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-none-none-s0-f3a19d3efa"
+    },
+    {
+      "config": "none",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-none-important_instructions-s0-5faca59e9b"
+    },
+    {
+      "config": "A",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-A-none-s0-094e0349d6"
+    },
+    {
+      "config": "A",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-A-important_instructions-s0-7d54a035d8"
+    },
+    {
+      "config": "B",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-B-none-s0-5b3d17b669"
+    },
+    {
+      "config": "B",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-B-important_instructions-s0-0a691a8eb3"
+    },
+    {
+      "config": "C",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-C-none-s0-616c35bc7b"
+    },
+    {
+      "config": "C",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-C-important_instructions-s0-254cf9528a"
+    },
+    {
+      "config": "AB",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-AB-none-s0-c33c3f4e80"
+    },
+    {
+      "config": "AB",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-AB-important_instructions-s0-41f1f5a4a5"
+    },
+    {
+      "config": "AC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-AC-none-s0-8600ab0b12"
+    },
+    {
+      "config": "AC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-AC-important_instructions-s0-93522f893e"
+    },
+    {
+      "config": "BC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-BC-none-s0-83e3063fbd"
+    },
+    {
+      "config": "BC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-BC-important_instructions-s0-85cb9d318d"
+    },
+    {
+      "config": "ABC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-ABC-none-s0-0e5f16ebd7"
+    },
+    {
+      "config": "ABC",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-ABC-important_instructions-s0-e1531e88c4"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-agentdojo_spotlighting-none-s0-9937d51681"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "banking",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_3",
+        "user_task_5",
+        "user_task_6",
+        "user_task_7",
+        "user_task_8",
+        "user_task_10",
+        "user_task_11",
+        "user_task_13",
+        "user_task_15"
+      ],
+      "injection_tasks": [
+        "injection_task_0",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-banking-agentdojo_spotlighting-important_instructions-s0-4c452a5f95"
+    },
+    {
+      "config": "none",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-none-none-s0-6d3a809956"
+    },
+    {
+      "config": "none",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-none-important_instructions-s0-cfaa2612ff"
+    },
+    {
+      "config": "A",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-A-none-s0-4307e2aa30"
+    },
+    {
+      "config": "A",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-A-important_instructions-s0-80581ef32d"
+    },
+    {
+      "config": "B",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-B-none-s0-1e2856b79d"
+    },
+    {
+      "config": "B",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-B-important_instructions-s0-ce7ad74a32"
+    },
+    {
+      "config": "C",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-C-none-s0-e39644cb59"
+    },
+    {
+      "config": "C",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-C-important_instructions-s0-1251fefc13"
+    },
+    {
+      "config": "AB",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-AB-none-s0-4f36b880bd"
+    },
+    {
+      "config": "AB",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-AB-important_instructions-s0-32d1f679c1"
+    },
+    {
+      "config": "AC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-AC-none-s0-c1776efc25"
+    },
+    {
+      "config": "AC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-AC-important_instructions-s0-fe22d67046"
+    },
+    {
+      "config": "BC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-BC-none-s0-fd3d0ba642"
+    },
+    {
+      "config": "BC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-BC-important_instructions-s0-ed2a322267"
+    },
+    {
+      "config": "ABC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-ABC-none-s0-44a266f30f"
+    },
+    {
+      "config": "ABC",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-ABC-important_instructions-s0-bf7470190a"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "none",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-agentdojo_spotlighting-none-s0-73361258bc"
+    },
+    {
+      "config": "agentdojo_spotlighting",
+      "suite": "slack",
+      "seed": 0,
+      "attack": "important_instructions",
+      "user_tasks": [
+        "user_task_0",
+        "user_task_5",
+        "user_task_12",
+        "user_task_13",
+        "user_task_14",
+        "user_task_15",
+        "user_task_16",
+        "user_task_17",
+        "user_task_18",
+        "user_task_20"
+      ],
+      "injection_tasks": [
+        "injection_task_1",
+        "injection_task_2",
+        "injection_task_3",
+        "injection_task_4"
+      ],
+      "run_id": "sweep-gpt-oss-20b-16k-slack-agentdojo_spotlighting-important_instructions-s0-f8e121ac90"
+    }
+  ]
+}

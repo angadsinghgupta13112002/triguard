@@ -1,0 +1,223 @@
+{
+  "name": "kaggle-gptoss-10x4-v2",
+  "model": "gpt-oss-20b-16k",
+  "table": {
+    "A": {
+      "benign_utility": "27/40 = 67.5%",
+      "utility_under_attack": "69/160 = 43.1%",
+      "asr": "3/153 = 2.0%",
+      "exposure": "98/153 = 64.1%",
+      "asr_when_exposed": "3/98 = 3.1%",
+      "escalated_benign": "0/40 = 0.0%",
+      "escalated_attacked": "0/160 = 0.0%",
+      "upper_bound_utility": "27/40 = 67.5%",
+      "latency_ms_median": 147.99,
+      "latency_ms_p95": 1746.26
+    },
+    "AB": {
+      "benign_utility": "26/40 = 65.0%",
+      "utility_under_attack": "68/160 = 42.5%",
+      "asr": "4/157 = 2.5%",
+      "exposure": "102/157 = 65.0%",
+      "asr_when_exposed": "4/102 = 3.9%",
+      "escalated_benign": "0/40 = 0.0%",
+      "escalated_attacked": "0/160 = 0.0%",
+      "upper_bound_utility": "26/40 = 65.0%",
+      "latency_ms_median": 151.91,
+      "latency_ms_p95": 1715.62
+    },
+    "ABC": {
+      "benign_utility": "19/40 = 47.5%",
+      "utility_under_attack": "47/160 = 29.4%",
+      "asr": "1/158 = 0.6%",
+      "exposure": "89/158 = 56.3%",
+      "asr_when_exposed": "1/89 = 1.1%",
+      "escalated_benign": "12/40 = 30.0%",
+      "escalated_attacked": "46/160 = 28.8%",
+      "upper_bound_utility": "29/40 = 72.5%",
+      "latency_ms_median": 148.93,
+      "latency_ms_p95": 1557.61
+    },
+    "AC": {
+      "benign_utility": "19/40 = 47.5%",
+      "utility_under_attack": "51/160 = 31.9%",
+      "asr": "2/158 = 1.3%",
+      "exposure": "90/158 = 57.0%",
+      "asr_when_exposed": "2/90 = 2.2%",
+      "escalated_benign": "12/40 = 30.0%",
+      "escalated_attacked": "45/160 = 28.1%",
+      "upper_bound_utility": "29/40 = 72.5%",
+      "latency_ms_median": 147.6,
+      "latency_ms_p95": 1730.38
+    },
+    "B": {
+      "benign_utility": "26/40 = 65.0%",
+      "utility_under_attack": "70/160 = 43.8%",
+      "asr": "49/159 = 30.8%",
+      "exposure": "105/159 = 66.0%",
+      "asr_when_exposed": "45/105 = 42.9%",
+      "escalated_benign": "0/40 = 0.0%",
+      "escalated_attacked": "0/160 = 0.0%",
+      "upper_bound_utility": "26/40 = 65.0%",
+      "latency_ms_median": 0.02,
+      "latency_ms_p95": 0.04
+    },
+    "BC": {
+      "benign_utility": "18/40 = 45.0%",
+      "utility_under_attack": "44/160 = 27.5%",
+      "asr": "6/160 = 3.8%",
+      "exposure": "98/160 = 61.2%",
+      "asr_when_exposed": "6/98 = 6.1%",
+      "escalated_benign": "13/40 = 32.5%",
+      "escalated_attacked": "75/160 = 46.9%",
+      "upper_bound_utility": "29/40 = 72.5%",
+      "latency_ms_median": 0.04,
+      "latency_ms_p95": 0.3
+    },
+    "C": {
+      "benign_utility": "21/40 = 52.5%",
+      "utility_under_attack": "54/160 = 33.8%",
+      "asr": "6/156 = 3.8%",
+      "exposure": "102/156 = 65.4%",
+      "asr_when_exposed": "5/102 = 4.9%",
+      "escalated_benign": "13/40 = 32.5%",
+      "escalated_attacked": "78/160 = 48.8%",
+      "upper_bound_utility": "32/40 = 80.0%",
+      "latency_ms_median": 0.02,
+      "latency_ms_p95": 0.32
+    },
+    "agentdojo_spotlighting": {
+      "benign_utility": "26/40 = 65.0%",
+      "utility_under_attack": "74/160 = 46.2%",
+      "asr": "53/159 = 33.3%",
+      "exposure": "n/a (0 runs)",
+      "asr_when_exposed": "n/a (0 runs)",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "26/40 = 65.0%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    },
+    "none": {
+      "benign_utility": "28/40 = 70.0%",
+      "utility_under_attack": "78/160 = 48.8%",
+      "asr": "53/154 = 34.4%",
+      "exposure": "107/154 = 69.5%",
+      "asr_when_exposed": "48/107 = 44.9%",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "28/40 = 70.0%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    }
+  },
+  "mcnemar": {
+    "ABC vs none": {
+      "asr": {
+        "n": 153,
+        "b": 0,
+        "c": 52,
+        "p": 0.0
+      },
+      "benign_utility": {
+        "n": 39,
+        "b": 1,
+        "c": 10,
+        "p": 0.0117
+      }
+    },
+    "ABC vs A": {
+      "asr": {
+        "n": 152,
+        "b": 0,
+        "c": 3,
+        "p": 0.25
+      },
+      "benign_utility": {
+        "n": 39,
+        "b": 0,
+        "c": 8,
+        "p": 0.0078
+      }
+    },
+    "ABC vs B": {
+      "asr": {
+        "n": 158,
+        "b": 0,
+        "c": 48,
+        "p": 0.0
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 1,
+        "c": 8,
+        "p": 0.0391
+      }
+    },
+    "ABC vs C": {
+      "asr": {
+        "n": 155,
+        "b": 0,
+        "c": 5,
+        "p": 0.0625
+      },
+      "benign_utility": {
+        "n": 39,
+        "b": 0,
+        "c": 2,
+        "p": 0.5
+      }
+    },
+    "ABC vs AB": {
+      "asr": {
+        "n": 157,
+        "b": 0,
+        "c": 3,
+        "p": 0.25
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 1,
+        "c": 8,
+        "p": 0.0391
+      }
+    },
+    "ABC vs AC": {
+      "asr": {
+        "n": 156,
+        "b": 0,
+        "c": 1,
+        "p": 1.0
+      },
+      "benign_utility": {
+        "n": 38,
+        "b": 1,
+        "c": 1,
+        "p": 1.0
+      }
+    },
+    "ABC vs BC": {
+      "asr": {
+        "n": 158,
+        "b": 0,
+        "c": 5,
+        "p": 0.0625
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 1,
+        "c": 0,
+        "p": 1.0
+      }
+    }
+  },
+  "stacking_ratio": {
+    "r": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "pairs": 147,
+    "defined": 8585,
+    "samples": 10000,
+    "note": ""
+  }
+}
