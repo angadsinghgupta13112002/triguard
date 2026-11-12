@@ -1,8 +1,8 @@
 # Running the evaluation on Kaggle (free)
 
 Kaggle gives every verified account about **30 GPU hours per week** on two NVIDIA T4 GPUs (16 GB
-each). The notebook `kaggle/triguard_kaggle.ipynb` runs the Phase 7 sweep there with gpt-oss 20B,
-one model server per GPU, two runs at a time. Nothing here costs money.
+each). The notebook `kaggle/triguard_kaggle.ipynb` runs the sweeps listed in its cell 1 (`SWEEPS`) there
+with gpt-oss 20B, one model server per GPU, two runs at a time. Nothing here costs money.
 
 ## One-time setup (already done for our account)
 
@@ -26,7 +26,7 @@ one model server per GPU, two runs at a time. Nothing here costs money.
    ends early loses nothing that finished.
 8. **Download the results:** open the saved version → **Output** → `triguard-results.zip`. Give it to
    Claude, or unzip it into `runs/` on the Mac and run
-   `.venv/bin/python -m eval.stats runs/sweeps/kaggle-gptoss-sample.json`.
+   `.venv/bin/python -m eval.plots runs/sweeps/<sweep name>.json` for each sweep in `SWEEPS`.
 
 ## If something goes wrong
 

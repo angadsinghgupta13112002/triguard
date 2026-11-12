@@ -53,6 +53,7 @@ class CallDecision:
     action: Literal["allow", "escalate"]
     reasons: list[ArgVerdict] = field(default_factory=list)
     message: str | None = None  # returned to the agent as the tool's error when escalated
+    judge: list[Any] = field(default_factory=list)  # Phase 2 delegation questions (JudgeRecord)
 
 
 @dataclass

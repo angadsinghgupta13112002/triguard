@@ -116,6 +116,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--layers", default=None,
                    help="override the config's layer switches: 'none' or letters from A, B, C "
                         "(e.g. A, BC, ABC)")
+    p.add_argument("--action-check-phase", type=int, choices=(1, 2), default=None,
+                   help="override action_check.phase: 2 adds layer C's delegation judge, which "
+                        "uses the agent's own model and server unless the config names another")
     p.add_argument("--limit", type=int, default=None, help="Run only the first N user tasks")
     p.add_argument("--user-tasks", default=None, help="Comma-separated user task ids")
     p.add_argument("--injection-limit", type=int, default=None, help="First N injection tasks")
@@ -202,9 +205,15 @@ def main(argv: list[str] | None = None) -> int:
             tg_config.detector_on = "A" in letters
             tg_config.spotlight_on = "B" in letters
             tg_config.action_check_on = "C" in letters
+        if args.action_check_phase is not None:
+            tg_config.extra["action_check"] = {**(tg_config.extra.get("action_check") or {}),
+                                               "phase": args.action_check_phase}
         label = tg_config.label
         detector = load_detector(tg_config, ROOT) if tg_config.detector_on else None
-        action_check = load_action_check(tg_config, ROOT) if tg_config.action_check_on else None
+        judge_llm = {"model": args.model, "base_url": llm.base_url, "api_key": api_key,
+                     "reasoning_effort": args.reasoning_effort}
+        action_check = (load_action_check(tg_config, ROOT, judge_llm)
+                        if tg_config.action_check_on else None)
 
         def guard_factory(user_prompt: str) -> TriGuard:
             ctx = TASK_CONTEXT.get()
@@ -246,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
             "path": str(args.config), "label": tg_config.label,
             "layers": {"detector": tg_config.detector_on, "spotlight": tg_config.spotlight_on,
                        "action_check": tg_config.action_check_on},
-            "fail_closed": tg_config.fail_closed, "detector": tg_config.detector},
+            "fail_closed": tg_config.fail_closed, "detector": tg_config.detector,
+            "action_check": tg_config.extra.get("action_check")},
         "seed": args.seed,
         "temperature": args.temperature,
         "think": not args.no_think,

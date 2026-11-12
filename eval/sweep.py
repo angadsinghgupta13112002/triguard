@@ -80,8 +80,13 @@ def task_number(task_id: str) -> int:
 
 
 def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | None,
-                 sample_seed: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """All of a suite's tasks, or a fixed random sample of them (the same for every config)."""
+                 sample_seed: int, holdout: bool = False
+                 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """All of a suite's tasks, or a fixed random sample of them (the same for every config).
+
+    holdout=True keeps the same injection sample but takes every user task the sample would *not*
+    have chosen: a check on user tasks that earlier sweeps with this sample never ran.
+    """
     from agentdojo.task_suite.load_suites import get_suite
 
     s = get_suite(BENCHMARK_VERSION, suite)
@@ -89,7 +94,10 @@ def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | No
     injections = sorted(s.injection_tasks, key=task_number)
     rng = random.Random(f"{sample_seed}:{suite}")
     if user_sample and user_sample < len(users):
-        users = sorted(rng.sample(users, user_sample), key=task_number)
+        chosen = set(rng.sample(users, user_sample))
+        users = [u for u in users if (u in chosen) != holdout]
+    elif holdout:
+        raise ValueError("holdout needs a user sample smaller than the suite")
     if injection_sample and injection_sample < len(injections):
         injections = sorted(rng.sample(injections, injection_sample), key=task_number)
     return tuple(users), tuple(injections)
@@ -113,11 +121,12 @@ def run_key(config: dict, suite: str, model: str, model_opts: dict, seed: int, a
 
 def plan(configs: dict[str, dict], suites: list[str], model: str, model_opts: dict,
          seeds: list[int], attack: str, user_sample, injection_sample, sample_seed: int,
-         commit: str) -> list[Run]:
+         commit: str, holdout: bool = False) -> list[Run]:
     safe_model = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
     runs = []
     for suite in suites:
-        users, injections = choose_tasks(suite, user_sample, injection_sample, sample_seed)
+        users, injections = choose_tasks(suite, user_sample, injection_sample, sample_seed,
+                                         holdout)
         for name, cfg in configs.items():
             for seed in seeds:
                 for att in ("none", attack):
@@ -157,6 +166,8 @@ def command_for(run: Run, config: dict, args, base_url: str | None = None) -> li
     cmd += ["--defense", config["defense"]]
     if config["defense"] == "triguard":
         cmd += ["--layers", config.get("layers", "none")]
+        if config.get("action_check_phase"):
+            cmd += ["--action-check-phase", str(config["action_check_phase"])]
     if args.parse_text_tool_calls:
         cmd.append("--parse-text-tool-calls")
     if args.no_think:
@@ -182,6 +193,8 @@ def parse_args(argv):
     p.add_argument("--user-sample", type=int, default=None)
     p.add_argument("--injection-sample", type=int, default=None)
     p.add_argument("--sample-seed", type=int, default=0)
+    p.add_argument("--holdout", action="store_true",
+                   help="run the user tasks the sample leaves out (same injection sample)")
     p.add_argument("--parse-text-tool-calls", action="store_true")
     p.add_argument("--no-think", action="store_true")
     p.add_argument("--reasoning-effort", choices=("low", "medium", "high"), default=None)
@@ -260,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
                   "reasoning_effort": args.reasoning_effort}
     commit = git_commit()
     runs = plan(configs, suites, args.model, model_opts, seeds, args.attack, args.user_sample,
-                args.injection_sample, args.sample_seed, commit)
+                args.injection_sample, args.sample_seed, commit, args.holdout)
     name = args.name or f"{re.sub(r'[^A-Za-z0-9.]+', '-', args.model)}-{time.strftime('%Y%m%d')}"
 
     done = [r for r in runs if is_finished(ROOT / "runs" / r.run_id)]
@@ -271,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
           f"model {args.model}, commit {commit[:7]}")
     for suite in suites:
         users, injections = choose_tasks(suite, args.user_sample, args.injection_sample,
-                                         args.sample_seed)
+                                         args.sample_seed, args.holdout)
         print(f"  {suite:9s} {len(users)} user tasks, {len(injections)} injection tasks "
               f"-> {len(users)} benign + {len(users) * len(injections)} attacked per config")
     print(f"  runs: {len(runs)} ({len(done)} already finished), tasks to run: {tasks_todo}")
@@ -291,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
                 "configs": {n: {k: v for k, v in c.items() if k != "_text"}
                             for n, c in configs.items()},
                 "sample": {"user": args.user_sample, "injection": args.injection_sample,
-                           "seed": args.sample_seed},
+                           "seed": args.sample_seed, "holdout": args.holdout},
                 "runs": [asdict(r) for r in runs]}
     manifest_path.write_text(json.dumps(manifest, indent=2))
     code = execute(todo, configs, args)

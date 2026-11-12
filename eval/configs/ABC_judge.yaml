@@ -1,0 +1,6 @@
+# TriGuard with layers ABC plus the Phase 2 delegation judge (build plan 9a). The judge uses the
+# agent's own model and server; see triguard/delegation.py.
+name: ABC_judge
+defense: triguard
+layers: ABC
+action_check_phase: 2

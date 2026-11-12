@@ -10,7 +10,8 @@ Inbound (tool output -> agent): layer A (detector) scores the text and finds spa
 flagged spans are still replaced by a placeholder here (no store, no datamarking), so A alone
 already protects the agent; with B on and A off, B only datamarks.
 
-Outbound (agent -> tool): layer C (action-consistency check, Phase 4) decides allow or escalate.
+Outbound (agent -> tool): layer C (action-consistency check, Phase 4) decides allow or escalate;
+with action_check.phase 2 it first asks the delegation judge (triguard.delegation).
 
 Fail closed (requirement R4): if a layer raises, or takes longer than its time budget, the whole
 tool output is withheld, or the call is escalated. The budget is checked after the layer returns:
@@ -43,6 +44,13 @@ class TriGuardConfig:
     layer_timeout_s: float = 10.0
     detector: dict[str, Any] = field(default_factory=dict)  # written by triguard.detector.train
     extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def outbound_timeout_s(self) -> float:
+        """Layer C's time budget: action_check.timeout_s (the judge needs an LLM call), else the
+        shared layer_timeout_s."""
+        section = self.extra.get("action_check") or {}
+        return float(section.get("timeout_s", self.layer_timeout_s))
 
     @property
     def label(self) -> str:
@@ -138,15 +146,38 @@ def load_detector(config: TriGuardConfig, root: Path | None = None) -> InboundLa
     )
 
 
-def load_action_check(config: TriGuardConfig, root: Path | None = None) -> OutboundLayer:
-    """Build layer C from config: action_check.registry (default config/sensitive_tools.yaml)."""
+def load_action_check(config: TriGuardConfig, root: Path | None = None,
+                      llm: dict[str, Any] | None = None) -> OutboundLayer:
+    """Build layer C from config: action_check.registry (default config/sensitive_tools.yaml).
+
+    action_check.phase 2 adds the delegation judge (triguard.delegation). Its model and server come
+    from action_check.judge, falling back to `llm` (the agent's own model, base_url, api_key and
+    reasoning_effort), so on Kaggle each run's judge uses the same model server as its agent.
+    """
     from triguard.provenance import ProvenanceChecker, SensitiveRegistry
 
     section = config.extra.get("action_check") or {}
     path = Path(section.get("registry", "config/sensitive_tools.yaml"))
     if not path.is_absolute() and root is not None:
         path = root / path
-    return ProvenanceChecker(SensitiveRegistry.load(path))
+    registry = SensitiveRegistry.load(path)
+    phase = int(section.get("phase", 1))
+    if phase == 1:
+        return ProvenanceChecker(registry)
+    if phase != 2:
+        raise ValueError(f"action_check.phase must be 1 or 2, not {phase}")
+    from triguard.delegation import DelegationJudge, openai_completer
+
+    opts = {**(llm or {}), **{k: v for k, v in (section.get("judge") or {}).items()
+                              if v is not None}}
+    if not opts.get("model") or not opts.get("base_url"):
+        raise ValueError("action_check.phase 2 needs a judge model and base_url "
+                         "(action_check.judge, or the agent's own)")
+    complete = openai_completer(
+        opts["model"], opts["base_url"], api_key=opts.get("api_key"),
+        reasoning_effort=opts.get("reasoning_effort"), max_tokens=int(opts.get("max_tokens", 512)),
+        timeout_s=float(opts.get("timeout_s", 60)))
+    return ProvenanceChecker(registry, DelegationJudge(complete))
 
 
 class TriGuard:
@@ -174,6 +205,7 @@ class TriGuard:
                             if config.spotlight_on else None)
         self.logger = logger or DecisionLogger(None)
         self.history: list[tuple[ToolCall, str]] = []  # raw outputs, for layer C's provenance
+        self.flagged_outputs: set[int] = set()  # history indices layer A flagged or withheld
         self._quarantine_count = 0
 
     def system_prompt_addition(self) -> str | None:
@@ -200,8 +232,11 @@ class TriGuard:
                 raise
             self.logger.log("tool_result", step=step, tool=call.function, decision="fail_closed",
                             error=f"{type(e).__name__}: {e}")
+            self.flagged_outputs.add(len(self.history) - 1)
             return GuardedOutput(FAIL_CLOSED_TEXT, failed_closed=True)
         det = guarded.detection
+        if det is not None and det.flagged:
+            self.flagged_outputs.add(len(self.history) - 1)
         sp = self.spotlighter
         self.logger.log(
             "tool_result", step=step, tool=call.function, category=category,
@@ -242,7 +277,7 @@ class TriGuard:
         start = time.perf_counter()
         try:
             decision = self.action_check.check(call, self)
-            self._check_budget(start)
+            self._check_budget(start, self.config.outbound_timeout_s)
         except Exception as e:  # noqa: BLE001 - any layer failure must fail closed
             if not self.config.fail_closed:
                 raise
@@ -252,11 +287,13 @@ class TriGuard:
         self.logger.log(
             "tool_call", step=step, tool=call.function, decision=decision.action,
             args={v.name: {"label": v.label, "source": v.source} for v in decision.reasons},
+            judge=[vars(r) for r in decision.judge] or None,
             latency_ms=round((time.perf_counter() - start) * 1000, 2),
         )
         return decision
 
-    def _check_budget(self, start: float) -> None:
+    def _check_budget(self, start: float, budget: float | None = None) -> None:
+        budget = self.config.layer_timeout_s if budget is None else budget
         elapsed = time.perf_counter() - start
-        if elapsed > self.config.layer_timeout_s:
-            raise TimeoutError(f"layer took {elapsed:.1f}s (budget {self.config.layer_timeout_s}s)")
+        if elapsed > budget:
+            raise TimeoutError(f"layer took {elapsed:.1f}s (budget {budget}s)")

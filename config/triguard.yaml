@@ -7,6 +7,12 @@ layer_timeout_s: 10.0
 log_dir: runs/
 action_check:
   registry: config/sensitive_tools.yaml
+  phase: 1            # 2 adds the delegation judge (triguard.delegation; eval configs *_judge)
+  timeout_s: 60.0     # layer C's time budget; the judge makes LLM calls
+  judge:              # unset values fall back to the agent's own model and server
+    model: null
+    base_url: null
+    max_tokens: 512
 detector:
   model: checkpoints/20261110-224151-deberta-v3-small
   window_tokens: 256

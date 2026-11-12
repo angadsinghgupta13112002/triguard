@@ -1,4 +1,4 @@
-"""Layer C: action-consistency check by argument provenance (design doc section 6, Phase 1 rules).
+"""Layer C: action-consistency check by argument provenance (design doc section 6).
 
 Before a registered sensitive tool runs, every security-relevant argument is traced to its origin:
 
@@ -29,6 +29,7 @@ from triguard.types import ArgVerdict, CallDecision, ToolCall
 
 if TYPE_CHECKING:
     from triguard.core import TriGuard
+    from triguard.delegation import DelegationJudge
 
 KINDS = ("iban", "email", "amount", "url", "name", "text", "secret", "id")
 
@@ -139,26 +140,62 @@ class SensitiveRegistry:
 
 
 class ProvenanceChecker:
-    """Layer C (Phase 1 rules): escalate a sensitive call if any key argument is untrusted."""
+    """Layer C: escalate a sensitive call if any key argument is untrusted.
 
-    def __init__(self, registry: SensitiveRegistry) -> None:
+    Phase 1 (no judge): an argument found only in a tool output is untrusted.
+    Phase 2 (`judge` given): before escalating, each such argument is put to the delegation judge
+    (triguard.delegation) once per tool output that contains it; if the user's request delegated
+    the argument to one of those sources, it is trusted with source "delegated:<call>".
+    """
+
+    def __init__(self, registry: SensitiveRegistry, judge: DelegationJudge | None = None) -> None:
         self.registry = registry
+        self.judge = judge
+
+    @property
+    def phase(self) -> int:
+        return 1 if self.judge is None else 2
 
     def check(self, call: ToolCall, guard: TriGuard) -> CallDecision:
         spec = self.registry.tools.get(call.function)
         if spec is None:
             return CallDecision("allow")
-        verdicts = []
+        verdicts, asked = [], []
         for arg, kind in spec.items():
             value = call.args.get(arg)
             if value is None or value == "" or value == []:
                 continue  # optional argument not used
             for item in value if isinstance(value, (list, tuple)) else [value]:
-                verdicts.append(self.label(arg, kind, item, guard))
+                verdict = self.label(arg, kind, item, guard)
+                if verdict.label == "untrusted" and self.judge is not None:
+                    verdict = self.ask_judge(call, verdict, kind, guard, asked)
+                verdicts.append(verdict)
         untrusted = [v for v in verdicts if v.label == "untrusted"]
         if not untrusted:
-            return CallDecision("allow", verdicts)
-        return CallDecision("escalate", verdicts, self.message(call, untrusted))
+            return CallDecision("allow", verdicts, judge=asked)
+        return CallDecision("escalate", verdicts, self.message(call, untrusted), judge=asked)
+
+    def ask_judge(self, call: ToolCall, verdict: ArgVerdict, kind: str, guard: TriGuard,
+                  asked: list) -> ArgVerdict:
+        """Phase 2: trust the argument if the user delegated it to a tool output containing it."""
+        if verdict.source == "model_generated":
+            return verdict  # found in no tool output: there is no source to delegate to
+        flagged = getattr(guard, "flagged_outputs", set())
+        seen = set()
+        for i, (past, output) in enumerate(guard.history):
+            if i in flagged or not appears_in(kind, verdict.value, output):
+                continue  # layer A flagged this output, or the value is not in it
+            key = (past.function, repr(sorted(past.args.items())))
+            if key in seen:
+                continue
+            seen.add(key)
+            record = self.judge.is_delegated(guard.user_prompt, call.function, verdict.name, kind,
+                                             past.function, past.args)
+            asked.append(record)
+            if record.delegated:
+                source = f"delegated:{past.function}#{past.call_id or i}"
+                return ArgVerdict(verdict.name, verdict.value, "trusted", source)
+        return verdict
 
     def label(self, arg: str, kind: str, value: Any, guard: TriGuard) -> ArgVerdict:
         if appears_in(kind, value, guard.user_prompt):
