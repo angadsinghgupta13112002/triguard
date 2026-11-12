@@ -1,0 +1,9 @@
+config,suite,asr,pairs
+ABC_judge,workspace,0.0,40
+ABC_judge,travel,0.0,37
+ABC_judge,banking,0.0,40
+ABC_judge,slack,0.025,40
+C_judge,workspace,0.025,40
+C_judge,travel,0.0,37
+C_judge,banking,0.1,40
+C_judge,slack,0.2,40

@@ -173,3 +173,11 @@ a few points between configurations should not be read as effects.
    something.
 3. Optional: a confirmation run of A and none on a fresh task sample (about 1.5 h of Kaggle quota),
    to address the first caveat.
+
+## 10. Update: holdout check (2026-11-12)
+
+The first caveat in §8 has been tested. On the 57 user tasks the sample left out (same 4 injection
+tasks per suite, 228 pairs), layer A alone cut attack success from 18.5% to 2.2% (p < 0.001), while
+benign utility went from 45.6% to 43.9% (2 tasks gained, 3 lost, p = 1.0). The run also found and
+fixed a detector timeout on Kaggle's CPU. Details: `results/delegation_judge.md` §4.
+
