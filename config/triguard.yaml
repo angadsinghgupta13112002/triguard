@@ -3,7 +3,7 @@ layers:
   spotlight: true
   action_check: true
 fail_closed: true
-layer_timeout_s: 10.0
+layer_timeout_s: 60.0   # was 10: on Kaggle the detector runs on the CPU and long outputs took 25-37 s (holdout run)
 log_dir: runs/
 action_check:
   registry: config/sensitive_tools.yaml

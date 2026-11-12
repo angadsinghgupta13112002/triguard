@@ -1,0 +1,6 @@
+# TriGuard with layers A and C plus the Phase 2 delegation judge (build plan 9a), without layer B:
+# measures what layer B's datamarking costs on top of A and C. See triguard/delegation.py.
+name: AC_judge
+defense: triguard
+layers: AC
+action_check_phase: 2
