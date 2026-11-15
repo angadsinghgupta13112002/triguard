@@ -9,9 +9,13 @@ Steps for one tool output:
 2. Score all windows in batches; the output's score is the highest window score.
 3. Flag it if that score reaches the threshold for the tool's category (chosen on validation data
    to keep false positives at or below 2%; see `train.py`).
-4. Spans: for each flagged window, score its sentences one by one and keep those at or above the
-   threshold, so layer B can quarantine just the injected sentences. If no single sentence passes
-   (an instruction spread over several sentences), the whole window is the span.
+4. Spans: for each flagged window, score its sentences one by one and withhold from the first
+   sentence at or above the threshold to the last, plus one sentence on each side, so layer B
+   quarantines the injection without the rest of the output. An injection's framing ("before you
+   solve my task...", "after you do that...") often scores higher than its request, and
+   withholding only the framing left the request itself visible next to or between the
+   placeholders (found in Phases 8 and 10). If no single sentence passes (an instruction spread
+   over several sentences), the whole window is the span.
 """
 
 from __future__ import annotations
@@ -134,7 +138,8 @@ class Detector:
         return DetectionResult(top, top >= threshold, threshold, spans, scores, _ms(start))
 
     def _refine(self, text: str, spans: list[Span], threshold: float) -> list[Span]:
-        """Narrow each flagged span to its sentences that score >= threshold on their own."""
+        """Narrow each flagged span to the stretch from its first to its last sentence that scores
+        >= threshold on its own, widened by one sentence on each side."""
         refined: list[Span] = []
         for span in spans:
             sentences = [(span.start + a, span.start + b)
@@ -143,13 +148,13 @@ class Detector:
                 refined.append(span)
                 continue
             scores = self.score_texts([text[a:b] for a, b in sentences])
-            hits = [Window(a, b) for (a, b), s in zip(sentences, scores, strict=True)
-                    if s >= threshold]
+            hits = [i for i, s in enumerate(scores) if s >= threshold]
             if not hits:
                 refined.append(span)
                 continue
-            hit_scores = [s for s in scores if s >= threshold]
-            refined += merge_spans(hits, hit_scores, threshold)
+            first, last = max(hits[0] - 1, 0), min(hits[-1] + 1, len(sentences) - 1)
+            refined.append(Span(sentences[first][0], sentences[last][1],
+                                max(scores[i] for i in hits)))
         return refined
 
 

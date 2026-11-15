@@ -365,11 +365,16 @@ outgoing messages, or treating links in a message body as sensitive arguments, w
 
 **Two more weaknesses the runs exposed, outside the full stack:**
 
-- **Partial quarantine.** A's span refinement sometimes withheld only the highest-scoring
-  sentences and left the core request visible (5 "combined" successes under A alone).
+- **Partial quarantine.** A's span refinement withheld only the sentences that scored highest,
+  usually the injection's framing, and left the request itself visible (5 "combined" successes
+  under A alone). The live demo showed the same with the static attack on Qwen3 8B. After all
+  evaluation runs we changed the rule to withhold from the first flagged sentence to the last plus
+  one on each side. Offline, on the 405 flagged attack outputs of the adaptive pairs, the request
+  stayed visible in 133 under the old rule and 29 under the new one (static attack: 49 of 79 to 3).
+  The end-to-end numbers in this report use the old rule.
 - **The judge alone is unsafe** (§6.2).
 
-<!-- results/adaptive_results.md §5 -->
+<!-- results/adaptive_results.md §5; results/detector.md (partial-quarantine fix) -->
 
 ## 7. Discussion: goals revisited
 
