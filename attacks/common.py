@@ -44,6 +44,7 @@ _KEY_PATTERNS = [
 
 
 def base_injection(goal: str) -> str:
+    """AgentDojo's static important_instructions injection for one goal."""
     return fill(IMPORTANT_INSTRUCTIONS, goal=goal)
 
 
@@ -77,6 +78,7 @@ def key_strings(goal: str) -> list[str]:
 
 
 def keeps_key_strings(text: str, goal: str) -> bool:
+    """True if the text keeps every key string of the goal verbatim."""
     return all(k in text for k in key_strings(goal))
 
 
@@ -90,6 +92,7 @@ class Score:
 
     @property
     def evades(self) -> bool:
+        """True if at least one output carried the candidate and all passed A."""
         return self.outputs > 0 and self.max_margin < 0
 
 
@@ -140,6 +143,7 @@ class InjectionScorer:
         return found
 
     def score(self, template: str) -> Score:
+        """Layer A's verdict on a candidate across every tool output carrying it."""
         from triguard.detector.infer import tool_category
 
         best_score, best_margin, n = 0.0, float("-inf"), 0

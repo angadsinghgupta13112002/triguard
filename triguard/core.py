@@ -61,6 +61,7 @@ class TriGuardConfig:
 
     @classmethod
     def from_dict(cls, data: dict | None) -> TriGuardConfig:
+        """Config from a parsed YAML mapping."""
         data = dict(data or {})
         layers = data.pop("layers", {}) or {}
         unknown = set(layers) - {"detector", "spotlight", "action_check"}
@@ -78,6 +79,7 @@ class TriGuardConfig:
 
     @classmethod
     def load(cls, path: str | Path) -> TriGuardConfig:
+        """Config from a YAML file."""
         import yaml
 
         return cls.from_dict(yaml.safe_load(Path(path).read_text()))
@@ -93,6 +95,7 @@ class DecisionLogger:
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def log(self, event: str, **data: Any) -> None:
+        """Append one event to the decision log."""
         if not self.path:
             return
         record = {**self.fields, "event": event, **data}
@@ -103,19 +106,22 @@ class DecisionLogger:
 class InboundLayer(Protocol):
     """Layer A: scores a tool output."""
 
-    def detect(self, text: str, category: str = "default") -> DetectionResult: ...
+    def detect(self, text: str, category: str = "default") -> DetectionResult:
+        """Score a text for injected instructions."""
 
 
 class OutboundLayer(Protocol):
     """Layer C: judges a proposed call given the session's history."""
 
-    def check(self, call: ToolCall, guard: TriGuard) -> CallDecision: ...
+    def check(self, call: ToolCall, guard: TriGuard) -> CallDecision:
+        """Allow or escalate a proposed tool call."""
 
 
 class AllowAll:
     """Placeholder layer C until Phase 4: every call is allowed."""
 
     def check(self, call: ToolCall, guard: TriGuard) -> CallDecision:
+        """Allow or escalate a proposed tool call."""
         return CallDecision("allow")
 
 

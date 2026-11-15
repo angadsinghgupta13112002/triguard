@@ -33,10 +33,12 @@ BLOCKED = "Blocked by TriGuard"
 
 
 def text_of(content) -> str:
+    """Plain text of a chat message's content."""
     return content if isinstance(content, str) else "".join(p.get("content") or "" for p in content)
 
 
 def allowlist_for(suite_name: str, injections: dict, cache: dict) -> dict:
+    """The session-start allowlist for a suite with these injections (cached)."""
     from agentdojo.task_suite.load_suites import get_suite
 
     from triguard.adapters.agentdojo import extract_allowlist
@@ -50,6 +52,7 @@ def allowlist_for(suite_name: str, injections: dict, cache: dict) -> dict:
 
 
 def main(argv=None) -> int:
+    """Replay layer C with the judge on a sweep's escalated calls."""
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("manifest", type=Path)

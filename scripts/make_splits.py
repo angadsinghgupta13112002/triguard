@@ -33,6 +33,7 @@ from dataprep.splits import (  # noqa: E402
 
 
 def main() -> int:
+    """Build the detector splits and their manifests."""
     raw = ROOT / "data" / "raw"
     if not (raw / "manifest.json").exists():
         print("Run scripts/fetch_datasets.py first.")

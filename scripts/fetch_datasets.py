@@ -15,6 +15,7 @@ from dataprep.sources import PUBLIC_SOURCES, fetch_all  # noqa: E402
 
 
 def main() -> int:
+    """Download the public datasets and write data/SOURCES.md."""
     raw = ROOT / "data" / "raw"
     manifest = fetch_all(raw)
     lines = [

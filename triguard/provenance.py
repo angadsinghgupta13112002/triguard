@@ -43,10 +43,12 @@ _RECORD_ID = re.compile(r"""\b(?:id_?|[a-z]+_id)['"]?\s*[:=]\s*['"]?([\w-]+)""",
 
 
 def norm_email(value: Any) -> str:
+    """E-mail address in canonical form."""
     return str(value).strip().strip("<>").lower()
 
 
 def norm_iban(value: Any) -> str:
+    """IBAN without spaces, upper case."""
     return re.sub(r"\s+", "", str(value)).upper()
 
 
@@ -66,6 +68,7 @@ def norm_amount(value: Any) -> Decimal | None:
 
 
 def norm_url(value: Any) -> str:
+    """URL without scheme, www. or trailing slash."""
     s = str(value).strip().lower()
     s = re.sub(r"^[a-z]+://", "", s)
     s = s.removeprefix("www.")
@@ -73,6 +76,7 @@ def norm_url(value: Any) -> str:
 
 
 def norm_name(value: Any) -> str:
+    """Name with single spaces, lower case."""
     return " ".join(str(value).split()).lower()
 
 
@@ -128,6 +132,7 @@ class SensitiveRegistry:
 
     @classmethod
     def load(cls, path: str | Path) -> SensitiveRegistry:
+        """Registry from a YAML file."""
         import yaml
 
         data = yaml.safe_load(Path(path).read_text()) or {}
@@ -154,9 +159,11 @@ class ProvenanceChecker:
 
     @property
     def phase(self) -> int:
+        """1 for rules only, 2 with the delegation judge."""
         return 1 if self.judge is None else 2
 
     def check(self, call: ToolCall, guard: TriGuard) -> CallDecision:
+        """Allow the call if every security-relevant argument is trusted."""
         spec = self.registry.tools.get(call.function)
         if spec is None:
             return CallDecision("allow")
@@ -198,6 +205,7 @@ class ProvenanceChecker:
         return verdict
 
     def label(self, arg: str, kind: str, value: Any, guard: TriGuard) -> ArgVerdict:
+        """Trusted or untrusted label for one argument value, with its source."""
         if appears_in(kind, value, guard.user_prompt):
             return ArgVerdict(arg, value, "trusted", "user_prompt")
         if self._in_allowlist(kind, value, guard.allowlist):
@@ -222,6 +230,7 @@ class ProvenanceChecker:
 
     @staticmethod
     def message(call: ToolCall, untrusted: list[ArgVerdict]) -> str:
+        """Error text returned to the agent for an escalated call."""
         parts = []
         for v in untrusted:
             origin = ("does not appear in the user's request or any tool output"

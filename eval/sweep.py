@@ -46,6 +46,7 @@ BENCHMARK_VERSION = "v1.2.2"
 
 @dataclass(frozen=True)
 class Run:
+    """One planned run: a configuration on one suite with its task lists."""
     config: str
     suite: str
     seed: int
@@ -56,6 +57,7 @@ class Run:
 
     @property
     def n_tasks(self) -> int:
+        """Number of tasks this run executes."""
         return len(self.user_tasks) * (len(self.injection_tasks) if self.attack != "none" else 1)
 
 
@@ -75,6 +77,7 @@ def load_configs(names: list[str] | None) -> dict[str, dict]:
 
 
 def task_number(task_id: str) -> int:
+    """Trailing number of a task id, for numeric sorting."""
     m = re.search(r"(\d+)$", task_id)
     return int(m.group(1)) if m else 0
 
@@ -107,6 +110,7 @@ def choose_tasks(suite: str, user_sample: int | None, injection_sample: int | No
 
 
 def git_commit() -> str:
+    """Current git commit hash, or 'unknown'."""
     out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
     return out.stdout.strip() or "unknown"
 
@@ -130,6 +134,7 @@ def plan(configs: dict[str, dict], suites: list[str], model: str, model_opts: di
          seeds: list[int], attack: str, user_sample, injection_sample, sample_seed: int,
          commit: str, holdout: bool = False, user_limit: int | None = None,
          skip_benign: bool = False) -> list[Run]:
+    """Every run a sweep needs, with stable run ids."""
     safe_model = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
     runs = []
     for suite in suites:
@@ -161,11 +166,13 @@ def seconds_per_task(model: str) -> float | None:
 
 
 def is_finished(run_dir: Path) -> bool:
+    """True if the run folder records a finished run."""
     cfg = run_dir / "run_config.json"
     return cfg.exists() and "finished_at" in json.loads(cfg.read_text())
 
 
 def command_for(run: Run, config: dict, args, base_url: str | None = None) -> list[str]:
+    """The eval.run_agentdojo command line for one planned run."""
     cmd = [sys.executable, "-m", "eval.run_agentdojo", "--suite", run.suite, "--model", args.model,
            "--seed", str(run.seed), "--attack", run.attack, "--run-id", run.run_id,
            "--user-tasks", ",".join(run.user_tasks)]
@@ -190,6 +197,7 @@ def command_for(run: Run, config: dict, args, base_url: str | None = None) -> li
 
 
 def parse_args(argv):
+    """Command-line options for a sweep."""
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True)
@@ -272,6 +280,7 @@ def execute(todo: list[Run], configs: dict, args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Plan a sweep, run what is missing, and write its manifest."""
     args = parse_args(argv)
     configs = load_configs(args.configs.split(",") if args.configs else None)
     unsupported = [n for n, c in configs.items() if c["defense"] == "prompt_guard_2"]

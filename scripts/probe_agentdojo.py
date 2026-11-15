@@ -31,6 +31,7 @@ from triguard.detector.infer import tool_category  # noqa: E402
 
 
 def tool_messages(trace: dict):
+    """(tool name, text) of every tool message in a trace."""
     for m in trace["messages"]:
         if m["role"] == "tool":
             c = m["content"]
@@ -46,6 +47,7 @@ def contains(text: str, injection: str) -> bool:
 
 
 def main(argv=None) -> int:
+    """Re-score a sweep's tool outputs with the detector offline."""
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("manifest", type=Path)

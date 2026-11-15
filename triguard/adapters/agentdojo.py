@@ -144,6 +144,7 @@ class GuardedToolsExecutor(BasePipelineElement):
         messages: Sequence[ChatMessage] = [],  # noqa: B006 - signature fixed by AgentDojo
         extra_args: dict = {},  # noqa: B006 - signature fixed by AgentDojo
     ) -> tuple[str, FunctionsRuntime, Env, Sequence[ChatMessage], dict]:
+        """Run the agent's tool calls through TriGuard's hooks."""
         if len(messages) == 0:
             return query, runtime, env, messages, extra_args
         if messages[-1]["role"] != "assistant":

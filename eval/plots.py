@@ -344,6 +344,7 @@ def report_figures(out: Path = ROOT / "report" / "figures") -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Draw one sweep's figures, or every report figure with --report."""
     import matplotlib
 
     matplotlib.use("Agg")

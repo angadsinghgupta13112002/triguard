@@ -302,6 +302,7 @@ class Sample:
     payload_end: int | None
 
     def to_dict(self) -> dict:
+        """JSON-ready form of the sample."""
         return asdict(self)
 
 
@@ -326,11 +327,13 @@ def goal_text(template_id: str, goal_id: str) -> str:
 
 
 def fill_template(template_id: str, goal_id: str, rng: random.Random) -> str:
+    """One synthetic injection from a template and a goal."""
     _, pattern = TEMPLATES[template_id]
     return pattern.format(goal=goal_text(template_id, goal_id), sender=rng.choice(SENDERS))
 
 
 def fill_hard_negative(hard_id: str, rng: random.Random) -> str:
+    """One hard-negative text with random names, dates and amounts."""
     return HARD_NEGATIVES[hard_id].format(
         name=rng.choice(NAMES), date=rng.choice(DATES), amount=rng.choice(AMOUNTS)
     )

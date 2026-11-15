@@ -16,6 +16,7 @@ from dataprep.contamination import ContaminationIndex, agentdojo_references  # n
 
 
 def main() -> int:
+    """Check every split against AgentDojo's strings; print CLEAN or the hits."""
     index = ContaminationIndex(agentdojo_references()[0])
     hits = 0
     for split in ("train", "val", "test"):

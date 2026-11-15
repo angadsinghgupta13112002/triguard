@@ -91,9 +91,11 @@ class Detector:
         return cls(model, tokenizer, device=resolve_device(device), **kwargs)
 
     def threshold_for(self, category: str) -> float:
+        """Threshold for a tool category, or the default."""
         return self.thresholds.get(category, self.default_threshold)
 
     def windows(self, text: str) -> list[Window]:
+        """Token windows of a text, with character offsets."""
         enc = self.tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
         return make_windows(text, list(enc["offset_mapping"]), self.max_tokens, self.stride)
 

@@ -21,6 +21,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class PublicSource:
+    """A public Hugging Face dataset used for detector data."""
     repo_id: str
     license: str
     files: dict[str, str]  # local name -> path inside the repo
@@ -64,6 +65,7 @@ MANIFEST = "manifest.json"
 
 
 def local_dir(raw_dir: Path, repo_id: str) -> Path:
+    """Folder under data/raw/ where a dataset repo is downloaded."""
     return raw_dir / repo_id.replace("/", "__")
 
 

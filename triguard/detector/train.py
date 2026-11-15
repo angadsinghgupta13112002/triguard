@@ -57,6 +57,7 @@ MIN_NEGATIVES_PER_CATEGORY = 50
 
 
 def load_split(data_dir: Path, split: str) -> list[dict]:
+    """Samples of one split from data/splits/."""
     with (data_dir / f"{split}.jsonl").open() as f:
         return [json.loads(line) for line in f]
 
@@ -244,6 +245,7 @@ def write_config(model_dir: Path, thresholds: dict, default: float, args) -> Pat
 
 
 def parse_args(argv):
+    """Command-line options for training."""
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -269,6 +271,7 @@ def parse_args(argv):
 
 
 def main(argv=None) -> int:
+    """Train the detector, choose thresholds and evaluate on test."""
     args = parse_args(argv)
     os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # a few DeBERTa ops lack MPS kernels
     import torch

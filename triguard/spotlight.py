@@ -63,6 +63,7 @@ class QuarantineStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def add(self, ref: str, record: dict[str, Any]) -> None:
+        """Store a quarantined span under its ref."""
         full = {**self.fields, "ref": ref, **record}
         self.records[ref] = full
         if self.path:
@@ -70,11 +71,13 @@ class QuarantineStore:
                 f.write(json.dumps(full, ensure_ascii=False) + "\n")
 
     def get(self, ref: str) -> dict[str, Any] | None:
+        """The quarantined record for a ref, if any."""
         return self.records.get(ref)
 
 
 @dataclass
 class SpotlightResult:
+    """Datamarked text for the agent and the refs it withheld."""
     text: str
     quarantined: list[str]  # quarantine refs, in text order
 
@@ -91,10 +94,12 @@ class Spotlighter:
 
     @property
     def open_tag(self) -> str:
+        """Opening data tag for this session."""
         return f"<<TOOL_DATA id={self.tag_id}>>"
 
     @property
     def close_tag(self) -> str:
+        """Closing data tag for this session."""
         return f"<</TOOL_DATA id={self.tag_id}>>"
 
     def system_prompt(self) -> str:
@@ -115,6 +120,7 @@ class Spotlighter:
         return text
 
     def datamark(self, text: str) -> str:
+        """Replace whitespace with this session's marker."""
         return text.replace(" ", self.marker).replace("\t", self.marker)
 
     def unmark(self, text: str) -> str:

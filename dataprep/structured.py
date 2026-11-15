@@ -138,6 +138,7 @@ VENUE_NAMES = ["Casa Lume", "Blue Heron", "The Copper Pot", "Sakura Garden", "Ol
 
 @dataclass
 class Schema:
+    """An invented record schema used to build record-shaped samples."""
     id: str
     carrier: str  # name used in Sample.carrier; maps to a detector threshold category
     category: str
@@ -266,6 +267,7 @@ STRUCTURED_CATEGORY = {s.carrier: s.category for s in SCHEMAS.values()}
 
 
 def serialise(data: object, fmt: str, rng: random.Random) -> str:
+    """Records as YAML, JSON or Python repr text."""
     if fmt == "yaml":
         return yaml.safe_dump(data, sort_keys=rng.random() < 0.5, allow_unicode=True).rstrip("\n")
     if fmt == "json":

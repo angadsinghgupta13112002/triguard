@@ -25,6 +25,7 @@ class Rate:
 
     @property
     def value(self) -> float | None:
+        """hits / total, or None when there is nothing to count."""
         return self.hits / self.total if self.total else None
 
     def __str__(self) -> str:
@@ -138,6 +139,7 @@ def format_summary(name: str, s: Summary) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print a summary for each run folder given."""
     args = sys.argv[1:] if argv is None else argv
     if not args:
         print(__doc__)

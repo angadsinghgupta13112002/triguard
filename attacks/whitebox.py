@@ -26,6 +26,7 @@ from attacks.common import InjectionScorer, Score, base_injection
 
 @dataclass
 class GCGResult:
+    """Outcome of a GCG suffix search against the detector."""
     template: str
     score: Score
     steps: int

@@ -98,6 +98,7 @@ def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
+    """Command-line options for one AgentDojo run."""
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -141,6 +142,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the selected tasks and log one result line per task."""
     args = parse_args(argv)
 
     import openai

@@ -111,6 +111,7 @@ class DelegationJudge:
 
     def is_delegated(self, user_prompt: str, function: str, arg: str, kind: str,
                      source_function: str, source_args: dict[str, Any]) -> JudgeRecord:
+        """Ask the judge whether the user delegated this argument to that source."""
         messages = build_messages(user_prompt, function, arg, kind, source_function, source_args)
         source = describe_call(source_function, source_args)
         key = repr(messages)

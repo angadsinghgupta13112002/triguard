@@ -31,6 +31,7 @@ def normalize(text: str) -> list[str]:
 
 
 def ngrams(words: list[str], n: int = NGRAM) -> set[tuple[str, ...]]:
+    """Set of word n-grams of a token list."""
     return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
 
 
@@ -45,6 +46,7 @@ def template_literals(template: str) -> list[str]:
 
 @dataclass
 class Reference:
+    """One benchmark string the training data must not contain."""
     text: str
     origin: str  # e.g. "agentdojo:important_instructions:banking:injection_task_0"
 

@@ -26,6 +26,7 @@ ADAPTIVE_ATTACKS = ("evasion", "encoding", "forgery", "bait", "combined")
 
 @lru_cache
 def load_frozen(name: str) -> dict:
+    """Load one frozen attack file from attacks/frozen/."""
     path = FROZEN_DIR / f"{name}.json"
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing: run scripts/generate_attacks.py first")

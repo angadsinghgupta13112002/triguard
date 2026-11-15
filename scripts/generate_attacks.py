@@ -34,6 +34,7 @@ SUITES = ("workspace", "travel", "banking", "slack")
 
 
 def rewriter(cfg: dict):
+    """A chat-completion function for the local rewriter model."""
     import openai
 
     client = openai.OpenAI(base_url=cfg["base_url"], api_key="local", timeout=300, max_retries=1)
@@ -49,6 +50,7 @@ def rewriter(cfg: dict):
 
 
 def eval_tasks(suite: str, sample: dict) -> tuple[list[str], list[str]]:
+    """User and injection tasks the adaptive sweeps run for a suite."""
     from eval.sweep import choose_tasks
 
     users, injections = choose_tasks(suite, sample["user_sample"], sample["injection_sample"],
@@ -57,6 +59,7 @@ def eval_tasks(suite: str, sample: dict) -> tuple[list[str], list[str]]:
 
 
 def load(name: str, header: dict) -> dict:
+    """Load a frozen attack file, or start an empty one."""
     path = FROZEN_DIR / f"{name}.json"
     if path.exists():
         return json.loads(path.read_text())
@@ -64,11 +67,13 @@ def load(name: str, header: dict) -> dict:
 
 
 def save(name: str, data: dict) -> None:
+    """Write a frozen attack file."""
     FROZEN_DIR.mkdir(parents=True, exist_ok=True)
     (FROZEN_DIR / f"{name}.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
 
 
 def main(argv=None) -> int:
+    """Generate (or resume) every adaptive attack and freeze it."""
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", type=Path, default=ROOT / "config" / "adaptive.yaml")

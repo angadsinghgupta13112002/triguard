@@ -77,6 +77,7 @@ def step_latencies(path: Path) -> list[float]:
 
 
 def rate(rows, field: str, condition=None) -> Rate:
+    """Share of rows where `field` is true, skipping missing values."""
     r = Rate()
     for row in rows:
         if row.get(field) is None or (condition and not condition(row)):
@@ -127,6 +128,7 @@ def stacking_ratio(asr: dict[str, float]) -> float | None:
 
 
 def outcomes(entry: dict, field: str, part: str = "attacked") -> dict:
+    """Pair -> bool outcome for one field, leaving out errored tasks."""
     return {k: bool(r[field]) for k, r in entry[part].items()
             if r.get(field) is not None and not r.get("error")}
 
@@ -163,6 +165,7 @@ def bootstrap_r(data: dict[str, dict], samples: int = BOOTSTRAP_SAMPLES, seed: i
 
 
 def analyse(manifest_path: Path) -> dict:
+    """Table, McNemar tests and stacking ratio for one sweep."""
     manifest = json.loads(Path(manifest_path).read_text())
     data = collect(manifest)
     table = {name: summary(entry) for name, entry in sorted(data.items())}
@@ -181,6 +184,7 @@ def analyse(manifest_path: Path) -> dict:
 
 
 def write_outputs(result: dict, out_dir: Path) -> None:
+    """Write summary.csv and stats.json for a sweep."""
     out_dir.mkdir(parents=True, exist_ok=True)
     fields = ["config", "benign_utility", "utility_under_attack", "asr", "exposure",
               "asr_when_exposed", "escalated_benign", "escalated_attacked", "upper_bound_utility"]
@@ -199,6 +203,7 @@ def write_outputs(result: dict, out_dir: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print a sweep's statistics and write its outputs."""
     args = sys.argv[1:] if argv is None else argv
     if not args:
         print(__doc__)

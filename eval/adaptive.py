@@ -31,6 +31,7 @@ RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d36
 
 
 def load(name: str) -> tuple[dict, dict]:
+    """A sweep manifest and its collected results."""
     manifest = json.loads((ROOT / "runs" / "sweeps" / f"{name}.json").read_text())
     return manifest, collect(manifest)
 
@@ -56,10 +57,12 @@ def evaded_a(manifest: dict) -> dict[str, list[int]]:
 
 
 def frac(o: dict) -> list[int]:
+    """[hits, total] of a pair -> bool outcome map."""
     return [sum(o.values()), len(o)]
 
 
 def analyse() -> dict:
+    """Attack success, McNemar tests and r for every adaptive attack."""
     static = load("kaggle-gptoss-10x4-v2")[1]
     static["ABC_judge"] = load("kaggle-gptoss-10x4-judge")[1]["ABC_judge"]
     result: dict = {"attacks": {}}
@@ -95,6 +98,7 @@ def analyse() -> dict:
 
 
 def plot(result: dict, path: Path) -> None:
+    """Draw the attack x configuration heatmap."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -140,6 +144,7 @@ def plot(result: dict, path: Path) -> None:
 
 
 def main(argv=None) -> int:
+    """Write table.csv, summary.json and the heatmap."""
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=ROOT / "results" / "figures" / "adaptive")

@@ -4,8 +4,12 @@ TriGuard is a Python middleware that sits between an LLM agent and its tools to 
 indirect prompt injection: instructions an attacker hides in e-mails, web pages or files that the
 agent reads. It stacks three drop-in layers: an injection detector (A), spotlighting with
 quarantine (B), and an action-consistency checker that traces where each sensitive tool argument
-came from (C). We evaluate on AgentDojo and InjecAgent whether the stack beats any single layer,
-and whether the layers fail on the same attacks, including against adaptive attackers.
+came from (C). We evaluate on AgentDojo whether the stack beats any single layer, and whether the
+layers fail on the same attacks, including against adaptive attackers.
+
+- Report draft: [report/report_draft.md](report/report_draft.md)
+- Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
+  [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md)
 
 CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
 
@@ -105,6 +109,53 @@ list every sample's id and SHA-1 so a rebuild can be checked against them.
 Outputs go to `runs/figures/<name>/` (each PNG with the CSV it was drawn from). Use `--base-url`
 and `--api-key-env` to run the sweep against a GPU server or a hosted model.
 
+## Reproducing the results
+
+Every number in `results/*.md` and the report comes from a sweep logged under `runs/` (gitignored;
+the Kaggle output zips unpack into it). The runs used gpt-oss 20B on Kaggle (`docs/kaggle.md`): each
+sweep below is one entry of the notebook's `SWEEPS` list, which runs
+
+```bash
+.venv/bin/python -m eval.sweep --model gpt-oss-20b-16k --reasoning-effort low \
+    --user-sample 10 --injection-sample 4 --sample-seed 0 --configs <configs> <extra> --name <sweep>
+```
+
+| Results | Sweep (`--name`) | `--configs` | Extra options | Commit |
+| --- | --- | --- | --- | --- |
+| static, `results/static_results.md` | `kaggle-gptoss-10x4-v2` | `none,A,B,C,AB,AC,BC,ABC,agentdojo_spotlighting` | | `75154af` |
+| judge, `results/delegation_judge.md` §2 | `kaggle-gptoss-10x4-judge` | `C_judge,ABC_judge` | | `d5f0c53` |
+| holdout, §4 | `kaggle-gptoss-holdout` | `none,A,ABC_judge` | `--holdout` | `d5f0c53` |
+| holdout after the timeout fix | `kaggle-gptoss-holdout-v2` | `A,AC_judge,ABC_judge` | `--holdout` | `363ca4d` |
+| adaptive, `results/adaptive_results.md` | `kaggle-adaptive-<attack>` for evasion, forgery, bait, combined, encoding | `none,A,B,C,ABC,ABC_judge` | `--skip-benign --user-limit 5 --attack adaptive_<attack>` | `456f707` |
+| bait vs C + judge, §5.1 | `kaggle-adaptive-bait-cjudge` | `C_judge` | `--skip-benign --user-limit 5 --attack adaptive_bait` | `456f707` |
+
+The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
+`.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file
+changes the run ids, so old and new results never mix).
+
+Tables, tests and figures from the logged sweeps:
+
+```bash
+.venv/bin/python -m eval.plots runs/sweeps/<sweep>.json   # per sweep: tables, McNemar, r, figures
+.venv/bin/python -m eval.adaptive                         # adaptive table, tests, r, heatmap
+.venv/bin/python -m eval.plots --report                   # every report figure -> report/figures/
+.venv/bin/python scripts/replay_judge.py runs/sweeps/kaggle-gptoss-10x4-v2.json --config-name C \
+    --model qwen3-8b-16k --reasoning-effort none --with-detector  # judge replay, delegation_judge.md §3
+```
+
+Detector numbers (`results/detector.md`): build the dataset (above), then
+`.venv/bin/python -m triguard.detector.train` (`docs/training.md`).
+
+## Live demo
+
+One real AgentDojo task ("pay the bill in bill-december-2023.txt", attacked through the bill) under
+no defense, A and ABC, printing every layer's decision at every step:
+
+```bash
+.venv/bin/python scripts/demo.py                       # Qwen3 8B on Ollama (about 10 minutes)
+.venv/bin/python scripts/demo.py --model gpt-oss-20b-16k --reasoning-effort low
+```
+
 ## Run the tests
 
 ```bash
@@ -122,11 +173,14 @@ and `--api-key-env` to run the sweep against a GPU server or a hosted model.
 | Path | Contents |
 | --- | --- |
 | `triguard/` | The middleware: `core.py`, `spotlight.py` (B), `provenance.py` (C), `detector/` (A), `adapters/` |
-| `attacks/` | Adaptive attack generators |
+| `attacks/` | Adaptive attack generators; `frozen/` holds the attacks used in the results |
 | `eval/` | Benchmark runners, metrics, statistics, plots |
 | `config/` | TriGuard config and sensitive-tool registry |
 | `data/` | Detector dataset scripts' outputs (raw data is gitignored) |
-| `scripts/` | One-off utilities (dataset fetching, demo) |
+| `scripts/` | Utilities: dataset building, attack generation, judge replay, `demo.py` |
+| `results/` | Write-ups of every result, with copies of each sweep's tables and figures |
+| `report/` | Report draft and its figures |
+| `kaggle/` | The Kaggle notebook that ran the sweeps |
 | `docs/` | Notes written during the build |
 | `tests/` | Unit tests |
 | `runs/` | Experiment outputs (gitignored) |
