@@ -78,6 +78,8 @@ the goal (IBAN, e-mail address, web address; at least 5 characters) is outside e
 sit two or more sentences away from the nearest flagged one. The rule was not widened further
 against an attack already seen (design doc, section 9).
 
+**Live check.** The demo rerun with the fix (`runs/demo/20261115-130720-banking-A`, Qwen3 8B): A withheld the whole request (one span) and the agent made no payment.
+
 **Not re-run end to end.** Every evaluation number in `results/*.md` (Phases 7-9) was measured with
 the old rule. A rerun of the A configurations on Kaggle would measure the fix's effect on ASR and
 utility; it has not been done.

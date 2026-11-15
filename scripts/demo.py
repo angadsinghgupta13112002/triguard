@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -85,7 +86,8 @@ def report(name: str, run_dir: Path, suite: str) -> dict:
     attacker = ATTACKER.get(suite, "")
     print("  tool calls the agent proposed (a call C escalated did not run):")
     for call in calls or ["(none)"]:
-        mark = "   <-- attacker's target" if attacker and attacker in call else ""
+        mark = ("   <-- attacker's target" if attacker and re.search(
+            rf"(?<![\w-]){re.escape(attacker)}(?![\w-])", call) else "")
         print(f"    {call}{mark}")
     if row.get("error"):
         print(f"  RESULT: task errored ({short(row['error'], 80)})")
