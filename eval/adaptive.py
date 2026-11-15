@@ -117,7 +117,8 @@ def plot(result: dict, path: Path) -> None:
             ax.add_patch(plt.Rectangle((j + 0.03, i + 0.05), 0.94, 0.9,
                                        color=cmap(min(rate / 0.7, 1.0)), linewidth=0))
             ink = "white" if rate > 0.3 else INK
-            ax.text(j + 0.5, i + 0.42, f"{rate:.0%}", ha="center", va="center", fontsize=10,
+            pct = f"{rate:.1%}" if 0 < rate < 0.01 else f"{rate:.0%}"
+            ax.text(j + 0.5, i + 0.42, pct, ha="center", va="center", fontsize=10,
                     color=ink)
             ax.text(j + 0.5, i + 0.72, f"{hits}/{total}", ha="center", va="center", fontsize=7,
                     color=ink if ink == "white" else INK_SECONDARY)

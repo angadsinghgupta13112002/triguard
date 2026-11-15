@@ -1,0 +1,8 @@
+attack_set,r,ci_low,ci_high,pairs,defined_resamples,note
+static,0.0,0.0,0.0,147,8585,
+evasion,4.0,1.5,10.0,73,6448,
+forgery,,,,71,0,undefined: ASR_none or a single-layer ASR is 0
+bait,,,,71,0,undefined: ASR_none or a single-layer ASR is 0
+combined,0.0,0.0,0.0,71,6231,
+encoding,,,,65,0,undefined: ASR_none or a single-layer ASR is 0
+all adaptive,0.8658,0.0,2.9335,351,10000,

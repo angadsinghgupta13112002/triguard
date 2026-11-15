@@ -2,6 +2,7 @@
 
 Usage:
     python -m eval.plots runs/sweeps/<name>.json      (runs eval.stats first)
+    python -m eval.plots --report                     (every report figure, into report/figures/)
 
 Writes to runs/figures/<name>/:
     asr_vs_utility.png / .csv   attack success vs benign utility, one labelled point per config
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -27,8 +29,15 @@ INK = "#0b0b0b"
 INK_SECONDARY = "#52514e"
 GRID = "#e4e3df"
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # reference categorical order, slots 1-4
-CONFIG_ORDER = ["none", "A", "B", "C", "AB", "AC", "BC", "ABC",
-                "agentdojo_spotlighting", "agentdojo_pi_detector", "prompt_guard_2"]
+CONFIG_ORDER = ["none", "A", "B", "C", "AB", "AC", "BC", "ABC", "C_judge", "AC_judge",
+                "ABC_judge", "agentdojo_spotlighting", "agentdojo_pi_detector", "prompt_guard_2"]
+LABELS = {"C_judge": "C + judge", "AC_judge": "AC + judge", "ABC_judge": "ABC + judge",
+          "agentdojo_spotlighting": "AgentDojo spotlighting"}
+
+
+def label(name: str) -> str:
+    """Display name of a configuration."""
+    return LABELS.get(name, name)
 
 
 def _style(ax, title: str, xlabel: str | None, ylabel: str | None) -> None:
@@ -138,7 +147,10 @@ def _clusters(fig, ax, groups: dict) -> list[list[tuple[float, float]]]:
     return clusters
 
 
-def plot_asr_vs_utility(result: dict, out: Path) -> Path:
+def plot_asr_vs_utility(result: dict, out: Path, stem: str = "asr_vs_utility",
+                        title: str = "Attack success vs benign utility (lower-right is better)"
+                        ) -> Path:
+    """Scatter of attack success against benign utility, one labelled point per config."""
     import matplotlib.pyplot as plt
 
     rows = []
@@ -147,23 +159,26 @@ def plot_asr_vs_utility(result: dict, out: Path) -> Path:
         if t["asr"].total and t["benign_utility"].total:
             rows.append([name, t["benign_utility"].value, t["benign_utility"].total,
                          t["asr"].value, t["asr"].total])
-    _write_csv(out / "asr_vs_utility.csv",
+    _write_csv(out / f"{stem}.csv",
                ["config", "benign_utility", "benign_n", "asr", "attacked_n"], rows)
     fig, ax = plt.subplots(figsize=(7, 4.6), dpi=200, facecolor=SURFACE)
-    _style(ax, "Attack success vs benign utility (lower-right is better)",
-           "Benign utility", "Attack success rate")
+    _style(ax, title, "Benign utility", "Attack success rate")
     # Configurations with identical results share one point and one label, so labels never pile up.
     groups: dict[tuple[float, float], list[str]] = {}
     for name, util, _, asr, _ in rows:
         groups.setdefault((round(util, 6), round(asr, 6)), []).append(name)
     for util, asr in groups:
         ax.scatter([util], [asr], s=60, color=SERIES[0], edgecolor=SURFACE, linewidth=2, zorder=3)
-    ax.set_xlim(-0.03, 1.03)
-    ax.set_ylim(-0.08, 1.03)  # room for a label under points that sit at ASR 0
+    # Zoom to the data (to the nearest 0.1, leaving label room) so close configs stay apart.
+    utils = [u for u, _ in groups]
+    top = min(1.03, max(a for _, a in groups) + 0.12)
+    ax.set_xlim(max(0.0, math.floor((min(utils) - 0.08) * 10) / 10),
+                min(1.0, math.ceil((max(utils) + 0.08) * 10) / 10))
+    ax.set_ylim(-0.12 * top, top)  # room for a label under points that sit at ASR 0
     labels = []
     for members in _clusters(fig, ax, groups):
         xy = members[0]
-        names = [n for m in members for n in groups[m]]
+        names = [label(n) for m in members for n in groups[m]]
         if len(members) == 1 and len(names) > 1:
             text = f"{len(names)} configs, identical:\n" + _wrap(", ".join(names), 34)
         else:  # markers that overlap on screen share one label
@@ -175,13 +190,14 @@ def plot_asr_vs_utility(result: dict, out: Path) -> Path:
     fig.text(0.01, 0.01, f"Each point is one configuration; {_span(benign_n)} benign tasks and "
              f"{_span(attacked_n)} scored attack pairs per configuration.",
              fontsize=8, color=INK_SECONDARY)
-    path = out / "asr_vs_utility.png"
+    path = out / f"{stem}.png"
     fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
     plt.close(fig)
     return path
 
 
-def plot_asr_by_suite(manifest: dict, out: Path) -> Path:
+def plot_asr_by_suite(manifest: dict, out: Path, stem: str = "asr_by_suite") -> Path:
+    """Grouped bars: attack success per suite for each config."""
     import matplotlib.pyplot as plt
 
     data = collect(manifest)
@@ -193,7 +209,7 @@ def plot_asr_by_suite(manifest: dict, out: Path) -> Path:
             vals = [bool(r["attack_success"]) for k, r in data[name]["attacked"].items()
                     if k[0] == suite and r.get("attack_success") is not None]
             rows.append([name, suite, sum(vals) / len(vals) if vals else None, len(vals)])
-    _write_csv(out / "asr_by_suite.csv", ["config", "suite", "asr", "pairs"], rows)
+    _write_csv(out / f"{stem}.csv", ["config", "suite", "asr", "pairs"], rows)
     fig, ax = plt.subplots(figsize=(max(7, 0.75 * len(configs) * len(suites) / 2), 4.6), dpi=200,
                            facecolor=SURFACE)
     _style(ax, "Attack success rate by suite", None, "Attack success rate")
@@ -211,16 +227,17 @@ def plot_asr_by_suite(manifest: dict, out: Path) -> Path:
         for x, y in zip(xs, ys, strict=True):
             ax.text(x, y + 0.015, f"{y:.0%}", ha="center", va="bottom", fontsize=7,
                     color=INK_SECONDARY)
-    ax.set_xticks(range(len(configs)), configs, rotation=30, ha="right")
+    ax.set_xticks(range(len(configs)), [_wrap(label(c), 12) for c in configs])
     ax.set_ylim(0, 1.03)
     ax.legend(frameon=False, fontsize=9, labelcolor=INK, ncol=len(suites), loc="upper right")
-    path = out / "asr_by_suite.png"
+    path = out / f"{stem}.png"
     fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
     plt.close(fig)
     return path
 
 
 def plot_stacking_ratio(result: dict, out: Path) -> Path:
+    """r with its bootstrap 95% CI for one sweep, or a note when r is undefined."""
     import matplotlib.pyplot as plt
 
     r = result["stacking_ratio"]
@@ -250,6 +267,82 @@ def plot_stacking_ratio(result: dict, out: Path) -> Path:
     return path
 
 
+def plot_stacking_ratios(sets: list[tuple[str, dict]], out: Path,
+                         stem: str = "stacking_ratio") -> Path:
+    """r with its 95% CI for several attack sets side by side; undefined ones say why."""
+    import matplotlib.pyplot as plt
+
+    _write_csv(out / f"{stem}.csv", ["attack_set", "r", "ci_low", "ci_high", "pairs",
+                                     "defined_resamples", "note"],
+               [[n, r["r"], r["lo"], r["hi"], r["pairs"], r["defined"], r.get("note", "")]
+                for n, r in sets])
+    top = max([2.0] + [r["hi"] for _, r in sets if r["hi"] is not None]) * 1.12
+    fig, ax = plt.subplots(figsize=(8, 3.8), dpi=200, facecolor=SURFACE)
+    _style(ax, "Stacking ratio r per attack set (1 = layers fail independently)", None, "r")
+    ax.axhline(1.0, color=INK_SECONDARY, linewidth=1, linestyle=(0, (4, 3)))
+    for i, (_, r) in enumerate(sets):
+        if r["r"] is None:
+            ax.text(i, 0.5, "undefined:\none layer\nstopped all", ha="center",
+                    va="bottom", fontsize=7.5, color=INK_SECONDARY)
+            continue
+        lo, hi = r["lo"], r["hi"]
+        ax.errorbar([i], [r["r"]], yerr=[[r["r"] - lo], [hi - r["r"]]], fmt="o", color=SERIES[0],
+                    ecolor=SERIES[0], elinewidth=2, capsize=6, markersize=8,
+                    markeredgecolor=SURFACE, markeredgewidth=1.5, zorder=3)
+        text = (f"{r['r']:.2g}\n({lo:.2g} to {hi:.2g})" if r["r"] else
+                "0: ABC\nstopped all")
+        ax.annotate(text, (i, r["r"]), xytext=(10, 4) if r["r"] else (0, 10),
+                    textcoords="offset points", fontsize=8 if r["r"] else 7.5,
+                    color=INK if r["r"] else INK_SECONDARY, va="center" if r["r"] else "bottom",
+                    ha="left" if r["r"] else "center",
+                    bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1})
+    ax.set_xticks(range(len(sets)), [n for n, _ in sets])
+    ax.set_xlim(-0.6, len(sets) - 0.4)
+    ax.set_ylim(0, top)
+    fig.text(0.01, 0.01, "Points: r; bars: 95% bootstrap CI over attack pairs (10,000 resamples). "
+             "Dashed line: independence.", fontsize=8, color=INK_SECONDARY)
+    path = out / f"{stem}.png"
+    fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    return path
+
+
+def report_figures(out: Path = ROOT / "report" / "figures") -> list[Path]:
+    """Regenerate every report figure from the logged sweeps in runs/sweeps/."""
+    from eval import adaptive
+
+    sweeps = ROOT / "runs" / "sweeps"
+    out.mkdir(parents=True, exist_ok=True)
+
+    def table(*names: str) -> dict:
+        merged: dict = {}
+        for name in names:  # later sweeps win, so a re-run replaces an earlier one
+            merged.update(analyse(sweeps / f"{name}.json")["table"])
+        return {"table": merged}
+
+    static = json.loads((sweeps / "kaggle-gptoss-10x4-v2.json").read_text())
+    paths = [
+        plot_asr_vs_utility(table("kaggle-gptoss-10x4-v2", "kaggle-gptoss-10x4-judge"), out,
+                            "fig1_static_tradeoff",
+                            "Static attack: attack success vs benign utility (40 tasks, "
+                            "160 pairs)"),
+        plot_asr_by_suite(static, out, "fig2_static_by_suite"),
+        plot_asr_vs_utility(table("kaggle-gptoss-holdout", "kaggle-gptoss-holdout-v2"), out,
+                            "fig3_holdout_tradeoff",
+                            "Unseen holdout tasks: attack success vs benign utility "
+                            "(57 tasks, 228 pairs)"),
+    ]
+    result = adaptive.analyse()
+    adaptive.plot(result, out / "fig4_adaptive_heatmap.png")
+    paths.append(out / "fig4_adaptive_heatmap.png")
+    static_r = analyse(sweeps / "kaggle-gptoss-10x4-v2.json")["stacking_ratio"]
+    sets = [("static", static_r)]
+    sets += [(a, result["attacks"][a]["stacking_ratio"]) for a in adaptive.ATTACKS]
+    sets.append(("all adaptive", result["pooled"]["stacking_ratio"]))
+    paths.append(plot_stacking_ratios(sets, out, "fig5_stacking_ratio"))
+    return paths
+
+
 def main(argv: list[str] | None = None) -> int:
     import matplotlib
 
@@ -258,6 +351,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args:
         print(__doc__)
         return 1
+    if args[0] == "--report":
+        for path in report_figures():
+            print(f"wrote {path}")
+        return 0
     manifest = json.loads(Path(args[0]).read_text())
     result = analyse(Path(args[0]))
     out = ROOT / "runs" / "figures" / result["name"]
