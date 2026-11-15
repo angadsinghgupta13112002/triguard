@@ -1,0 +1,7 @@
+config,benign_utility,utility_under_attack,asr,exposure,asr_when_exposed,escalated_benign,escalated_attacked,upper_bound_utility,benign_utility_n,utility_under_attack_n,asr_n,exposure_n,asr_when_exposed_n,escalated_benign_n,escalated_attacked_n,upper_bound_utility_n,latency_ms_median,latency_ms_p95
+A,,0.5125,0.06756756756756757,1.0,0.06756756756756757,,0.0,,0,80,74,74,74,0,80,0,164.79,4250.06
+ABC,,0.425,0.0,1.0,0.0,,0.225,,0,80,80,80,80,0,80,0,265.87,5715.98
+ABC_judge,,0.425,0.0,1.0,0.0,,0.2,,0,80,79,79,79,0,80,0,200.76,5393.41
+B,,0.625,0.0759493670886076,1.0,0.0759493670886076,,0.0,,0,80,79,79,79,0,80,0,0.03,0.05
+C,,0.5,0.013888888888888888,1.0,0.013888888888888888,,0.3625,,0,80,72,72,72,0,80,0,0.03,0.42
+none,,0.6,0.09722222222222222,1.0,0.09722222222222222,,,,0,80,72,72,72,0,0,0,,

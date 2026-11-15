@@ -181,3 +181,12 @@ tasks per suite, 228 pairs), layer A alone cut attack success from 18.5% to 2.2%
 benign utility went from 45.6% to 43.9% (2 tasks gained, 3 lost, p = 1.0). The run also found and
 fixed a detector timeout on Kaggle's CPU. Details: `results/delegation_judge.md` §4.
 
+## 11. Correction: "ASR when exposed" (2026-11-14)
+
+The "ASR when exposed" column in §2 left out travel. Travel tools print dicts, where newlines show
+up as a literal backslash-n; the check that decides whether a tool output carried the injection
+did not handle that, so no travel pair ever counted as exposed (0 of 36 even with no defense). It
+is fixed in commit `4416239`. ASR, utility and every other column are unaffected; read "ASR when
+exposed" as covering workspace, banking and slack only. The same applies to
+`results/delegation_judge.md`.
+
