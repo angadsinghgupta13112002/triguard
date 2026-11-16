@@ -376,8 +376,12 @@ outgoing messages, or treating links in a message body as sensitive arguments, w
   and 0/226 holdout; ABC + judge let nothing through on either. The 2 left are the "combined" case
   the offline check predicted. The cost: on the holdout, A's utility under attack fell from 82 to 64
   of 225 tasks (p = 0.004), almost all in workspace, where the widening swallowed neighbouring
-  e-mail records the task needed; benign utility did not change. Other numbers in this report use
-  the old rule.
+  e-mail records the task needed; benign utility did not change. The cause was a harmless sentence
+  in one e-mail scoring high and being joined to the injection in the next one. A second change
+  keeps each span inside one record and widens only into prose, never into a record field. Offline
+  it leaks no more than the first fix (0 of 240 holdout outputs, 29 of 405 adaptive) and cuts the
+  extra data hidden on the holdout by 62%; it was not rerun end to end. Other numbers in this
+  report use the original rule.
 - **The judge alone is unsafe** (§6.2).
 
 <!-- results/adaptive_results.md §5; results/detector.md (partial-quarantine fix) -->
@@ -417,8 +421,9 @@ section.
   that C can check.
 - **The quarantine fix came after the main runs.** Only none, A, ABC + judge (static and holdout)
   and A, ABC ("combined") were rerun with it. Its widening costs utility under attack on long
-  structured outputs (holdout −8 points for A); a tighter cap was not tried, because the holdout is
-  no longer blind.
+  structured outputs (holdout −8 points for A). The second change that limits it was found by
+  looking at holdout tasks, so the holdout is no longer blind for it, and it was only checked
+  offline.
 
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
 

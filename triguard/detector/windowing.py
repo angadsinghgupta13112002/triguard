@@ -28,6 +28,18 @@ _BOUNDARY = re.compile(r"(?<=[.!?])[\"')\]]*\s+|\n+")
 _STRUCTURED_LINE = re.compile(r"(?:[-*]\s|[\w\-]+:(?:\s|$))")
 
 
+def is_structured_line(sentence: str) -> bool:
+    """True if a sentence is a record field (a YAML key or list item), not prose."""
+    return bool(_STRUCTURED_LINE.match(sentence.strip()))
+
+
+def starts_record(text: str, start: int) -> bool:
+    """True if the sentence starting at `start` opens a new top-level record: a YAML list item
+    ("- ") at the very start of a line, as in AgentDojo's lists of e-mails, events, messages and
+    transactions. Nested items ("  - name") and plain text never start a record."""
+    return (start == 0 or text[start - 1] == "\n") and text.startswith("- ", start)
+
+
 def _is_wrapped_line(text: str, newline_start: int, newline_end: int) -> bool:
     """True if a single line break only wraps a sentence onto an indented continuation line.
 

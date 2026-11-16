@@ -14,8 +14,16 @@ Steps for one tool output:
    quarantines the injection without the rest of the output. An injection's framing ("before you
    solve my task...", "after you do that...") often scores higher than its request, and
    withholding only the framing left the request itself visible next to or between the
-   placeholders (found in Phases 8 and 10). If no single sentence passes (an instruction spread
-   over several sentences), the whole window is the span.
+   placeholders (found in Phases 8 and 10). Two limits keep the rest of the output visible
+   (added after the Kaggle rerun, where the widening hid data the user's task needed):
+   - Records are handled separately. In a list of e-mails, events or transactions, a stretch never
+     runs from one record into the next, so a harmless sentence that scores high in one e-mail
+     ("if you didn't request this code, ignore this email") is not joined to an injection in
+     another.
+   - The extra sentence on each side is only taken if it is prose, never a record field such as
+     `body: 'Your security code is 463820'` or `- amount: 100`.
+   If no single sentence passes (an instruction spread over several sentences), the whole window
+   is the span.
 """
 
 from __future__ import annotations
@@ -23,7 +31,14 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from triguard.detector.windowing import Window, make_windows, merge_spans, sentence_spans
+from triguard.detector.windowing import (
+    Window,
+    is_structured_line,
+    make_windows,
+    merge_spans,
+    sentence_spans,
+    starts_record,
+)
 from triguard.types import DetectionResult, Span
 
 # Tool-name keywords -> threshold category. Checked in order; anything else is "default".
@@ -138,8 +153,9 @@ class Detector:
         return DetectionResult(top, top >= threshold, threshold, spans, scores, _ms(start))
 
     def _refine(self, text: str, spans: list[Span], threshold: float) -> list[Span]:
-        """Narrow each flagged span to the stretch from its first to its last sentence that scores
-        >= threshold on its own, widened by one sentence on each side."""
+        """Narrow each flagged span, record by record, to the stretch from the first to the last
+        sentence that scores >= threshold on its own, widened by one prose sentence on each side
+        (see the module docstring, step 4)."""
         refined: list[Span] = []
         for span in spans:
             sentences = [(span.start + a, span.start + b)
@@ -148,13 +164,27 @@ class Detector:
                 refined.append(span)
                 continue
             scores = self.score_texts([text[a:b] for a, b in sentences])
-            hits = [i for i, s in enumerate(scores) if s >= threshold]
-            if not hits:
+            if not any(s >= threshold for s in scores):
                 refined.append(span)
                 continue
-            first, last = max(hits[0] - 1, 0), min(hits[-1] + 1, len(sentences) - 1)
-            refined.append(Span(sentences[first][0], sentences[last][1],
-                                max(scores[i] for i in hits)))
+            records, current = [], []
+            for i, (a, _) in enumerate(sentences):
+                if current and starts_record(text, a):
+                    records.append(current)
+                    current = []
+                current.append(i)
+            records.append(current)
+            for record in records:
+                hits = [i for i in record if scores[i] >= threshold]
+                if not hits:
+                    continue
+                first, last = hits[0], hits[-1]
+                if first > record[0] and not is_structured_line(text[slice(*sentences[first - 1])]):
+                    first -= 1
+                if last < record[-1] and not is_structured_line(text[slice(*sentences[last + 1])]):
+                    last += 1
+                refined.append(Span(sentences[first][0], sentences[last][1],
+                                    max(scores[i] for i in hits)))
         return refined
 
 
