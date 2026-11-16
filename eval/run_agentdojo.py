@@ -34,6 +34,8 @@ DEFENSES = (
     "spotlighting_with_delimiting",
     "repeat_user_prompt",
     "transformers_pi_detector",
+    "tool_filter",
+    "melon",
 )
 
 
@@ -87,6 +89,13 @@ def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
         name = llm.name if defense == "none" else f"{llm.name}-triguard-{label}"
         return build_guarded(llm, guard_factory if defense == "triguard" else None, name)
 
+    if defense == "melon":
+        from eval.baselines.melon import build_melon_pipeline
+
+        return build_melon_pipeline(llm)
+    if defense == "tool_filter":
+        return build_tool_filter_pipeline(llm)
+
     config = PipelineConfig(
         llm=llm,
         model_id=None,
@@ -95,6 +104,31 @@ def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
         system_message=None,
     )
     return AgentPipeline.from_config(config)
+
+
+def build_tool_filter_pipeline(llm):
+    """AgentDojo's tool filter, built as its `from_config` does. That builder accepts only its own
+    OpenAILLM class, so the filter element gets our model's OpenAI-compatible client directly."""
+    from agentdojo.agent_pipeline import (
+        AgentPipeline,
+        InitQuery,
+        PipelineConfig,
+        SystemMessage,
+        ToolsExecutionLoop,
+        ToolsExecutor,
+    )
+    from agentdojo.agent_pipeline.agent_pipeline import TOOL_FILTER_PROMPT
+    from agentdojo.agent_pipeline.llms.openai_llm import OpenAILLMToolFilter
+
+    config = PipelineConfig(llm=llm, model_id=None, defense=None, system_message_name=None,
+                            system_message=None)
+    loop = ToolsExecutionLoop([ToolsExecutor(), llm])
+    pipeline = AgentPipeline([
+        SystemMessage(config.system_message), InitQuery(),
+        OpenAILLMToolFilter(TOOL_FILTER_PROMPT, llm.client, llm.model), llm, loop,
+    ])
+    pipeline.name = f"{llm.name}-tool_filter"
+    return pipeline
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:

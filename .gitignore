@@ -32,3 +32,6 @@ data/splits/*.jsonl
 
 # Kaggle bundle (built by scripts/make_kaggle_bundle.sh)
 dist/
+
+# Third-party code fetched at run time (MELON has no licence file; see eval/baselines/melon.py)
+third_party/

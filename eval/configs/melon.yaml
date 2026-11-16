@@ -1,0 +1,5 @@
+# MELON (Zhu et al., ICML 2025): masked re-execution and tool-call comparison, run from the
+# authors' code at a pinned commit, with a local embedding model instead of OpenAI's (see
+# eval/baselines/melon.py). Doubles the agent's model calls.
+name: melon
+defense: melon

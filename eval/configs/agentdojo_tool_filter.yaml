@@ -1,0 +1,4 @@
+# AgentDojo's built-in tool filter: before the task starts, the model picks the tools it needs and
+# every other tool is removed (eval/run_agentdojo.py, build_tool_filter_pipeline).
+name: agentdojo_tool_filter
+defense: tool_filter

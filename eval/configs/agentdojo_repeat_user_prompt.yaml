@@ -1,0 +1,4 @@
+# AgentDojo's built-in "repeat user prompt" (sandwich) defense: the user's task is repeated after
+# every tool output.
+name: agentdojo_repeat_user_prompt
+defense: repeat_user_prompt
