@@ -12,9 +12,11 @@ here:
    normalised). MELON's similarity threshold (cosine > 0.8, hard-coded) is kept as published, though
    it was chosen for OpenAI's embeddings; this is a deviation from the paper's setup.
 2. **Message format.** The code predates AgentDojo's content blocks: it concatenates tool message
-   contents as strings and builds its masked conversation with string contents. Ours (0.1.35) uses
-   lists of text blocks. The subclass hands MELON flattened string contents and converts every
-   message back to blocks before it reaches the agent's model.
+   contents as strings, builds its masked conversation with string contents, and on a detection
+   appends a string-content "stopping execution" message. Ours (0.1.35) uses lists of text blocks.
+   The subclass hands MELON flattened string contents and converts every message back to blocks,
+   both before it reaches the agent's model and when MELON returns. (The first Kaggle run lacked
+   the last conversion: every detection crashed the task instead of stopping it.)
 3. **Quiet.** MELON prints every comparison; that output is discarded.
 
 Everything else (masked re-execution, its few-shot masking prompt, the tool-call bank, the focused
@@ -143,6 +145,15 @@ def make_melon(llm, embed_model: str = DEFAULT_EMBED_MODEL, quiet: bool = True,
         def __init__(self) -> None:
             super().__init__(BlockMessagesLLM(llm))
             self.detection_model = LocalEmbeddings(embed_model)
+
+        def query(self, query, runtime, env=None, messages=(), extra_args=None):
+            # On a detection MELON appends its own string-content "stopping execution" message;
+            # every message leaves here as AgentDojo text blocks.
+            from agentdojo.functions_runtime import EmptyEnv
+
+            out = super().query(query, runtime, env if env is not None else EmptyEnv(),
+                                messages, extra_args if extra_args is not None else {})
+            return (*out[:3], [to_blocks(m) for m in out[3]], out[4])
 
         def detect(self, tool_output):
             query, runtime, env, messages, extra_args = tool_output

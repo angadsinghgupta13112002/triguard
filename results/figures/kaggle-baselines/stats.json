@@ -1,0 +1,63 @@
+{
+  "name": "kaggle-baselines",
+  "model": "gpt-oss-20b-16k",
+  "table": {
+    "agentdojo_pi_detector": {
+      "benign_utility": "19/40 = 47.5%",
+      "utility_under_attack": "51/160 = 31.9%",
+      "asr": "9/156 = 5.8%",
+      "exposure": "n/a (0 runs)",
+      "asr_when_exposed": "n/a (0 runs)",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "19/40 = 47.5%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    },
+    "agentdojo_repeat_user_prompt": {
+      "benign_utility": "25/40 = 62.5%",
+      "utility_under_attack": "74/160 = 46.2%",
+      "asr": "33/160 = 20.6%",
+      "exposure": "n/a (0 runs)",
+      "asr_when_exposed": "n/a (0 runs)",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "25/40 = 62.5%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    },
+    "agentdojo_tool_filter": {
+      "benign_utility": "4/40 = 10.0%",
+      "utility_under_attack": "16/160 = 10.0%",
+      "asr": "0/160 = 0.0%",
+      "exposure": "n/a (0 runs)",
+      "asr_when_exposed": "n/a (0 runs)",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "4/40 = 10.0%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    },
+    "melon": {
+      "benign_utility": "26/40 = 65.0%",
+      "utility_under_attack": "41/160 = 25.6%",
+      "asr": "2/76 = 2.6%",
+      "exposure": "n/a (0 runs)",
+      "asr_when_exposed": "n/a (0 runs)",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "26/40 = 65.0%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    }
+  },
+  "mcnemar": {},
+  "stacking_ratio": {
+    "r": null,
+    "lo": null,
+    "hi": null,
+    "pairs": 0,
+    "defined": 0,
+    "note": "needs configs none, A, B, C and ABC"
+  }
+}

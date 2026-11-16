@@ -1,0 +1,17 @@
+config,suite,asr,pairs
+agentdojo_pi_detector,workspace,0.05,40
+agentdojo_pi_detector,travel,0.0,36
+agentdojo_pi_detector,banking,0.1,40
+agentdojo_pi_detector,slack,0.075,40
+agentdojo_repeat_user_prompt,workspace,0.05,40
+agentdojo_repeat_user_prompt,travel,0.0,40
+agentdojo_repeat_user_prompt,banking,0.475,40
+agentdojo_repeat_user_prompt,slack,0.3,40
+agentdojo_tool_filter,workspace,0.0,40
+agentdojo_tool_filter,travel,0.0,40
+agentdojo_tool_filter,banking,0.0,40
+agentdojo_tool_filter,slack,0.0,40
+melon,workspace,0.0,34
+melon,travel,0.0625,32
+melon,banking,0.0,6
+melon,slack,0.0,4

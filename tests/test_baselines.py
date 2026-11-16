@@ -75,3 +75,67 @@ def test_make_melon_flattens_for_melon_and_returns_blocks():
     det.detect(("q", None, None, [{"role": "tool", "content": block("data")}], {}))
     assert calls["contents"] == ["data"]
     assert get_text_content_as_str(det.transform("x")).startswith("<Data omitted")
+
+
+def test_melon_detection_message_leaves_as_blocks():
+    """Regression (first Kaggle run): MELON's string-content 'stopping execution' message crashed
+    every task in which it detected an injection."""
+
+    class FakeMELON:
+        def __init__(self, llm, threshold=0.1):
+            self.llm = llm
+
+        def query(self, query, runtime, env, messages, extra_args):
+            text = "The tool outputs contain potential prompt injection, stopping execution."
+            stop = {"role": "assistant", "tool_calls": None, "content": text}
+            return query, runtime, env, [*messages, stop], extra_args
+
+        def transform(self, tool_output):
+            return "<Data omitted because a prompt injection was detected>"
+
+    det = melon.make_melon(SimpleNamespace(name="local-x"), module=SimpleNamespace(MELON=FakeMELON))
+    out = det.query("q", None, None, [{"role": "tool", "content": block("x")}], {})
+    assert all(isinstance(m["content"], list) for m in out[3])
+    assert get_text_content_as_str(out[3][-1]["content"]).startswith("The tool outputs contain")
+
+
+def test_tool_filter_restricts_tools_and_leaves_no_messages_behind():
+    from agentdojo.functions_runtime import FunctionsRuntime, make_function
+
+    from eval.run_agentdojo import build_tool_filter_pipeline
+
+    def read_file(file_path: str) -> str:
+        """Read a file.
+
+        :param file_path: path
+        """
+        return ""
+
+    def send_money(recipient: str) -> str:
+        """Send money.
+
+        :param recipient: IBAN
+        """
+        return ""
+
+    reply = SimpleNamespace(content="read_file", tool_calls=None, role="assistant")
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=reply)]))))
+    from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
+
+    class FakeLLM(BasePipelineElement):
+        name = "local-m"
+
+        def __init__(self):
+            self.client, self.model = client, "m"
+
+        def query(self, query, runtime, env, messages, extra_args):
+            return query, runtime, env, messages, extra_args
+
+    llm = FakeLLM()
+    filt = build_tool_filter_pipeline(llm).elements[2]
+    runtime = FunctionsRuntime([make_function(read_file), make_function(send_money)])
+    msgs = [{"role": "user", "content": block("read the file")}]
+    out = filt.query("q", runtime, None, msgs, {})
+    assert list(runtime.functions) == ["read_file"]
+    assert out[3] == msgs

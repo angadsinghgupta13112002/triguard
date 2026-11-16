@@ -1,0 +1,5 @@
+config,benign_utility,benign_n,asr,attacked_n
+agentdojo_pi_detector,0.475,40,0.057692307692307696,156
+agentdojo_repeat_user_prompt,0.625,40,0.20625,160
+agentdojo_tool_filter,0.1,40,0.0,160
+melon,0.65,40,0.02631578947368421,76

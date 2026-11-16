@@ -108,7 +108,13 @@ def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
 
 def build_tool_filter_pipeline(llm):
     """AgentDojo's tool filter, built as its `from_config` does. That builder accepts only its own
-    OpenAILLM class, so the filter element gets our model's OpenAI-compatible client directly."""
+    OpenAILLM class, so the filter element gets our model's OpenAI-compatible client directly.
+
+    One adaptation: AgentDojo leaves the filter's prompt and the model's answer (the tool list) in
+    the conversation, so the agent's next turn follows an assistant message. gpt-oss on Ollama
+    answers that with an empty reply and the task ends before it starts (first Kaggle run: 10%
+    utility). The filter element here restricts the tools exactly as AgentDojo's does, then removes
+    its two messages from the conversation."""
     from agentdojo.agent_pipeline import (
         AgentPipeline,
         InitQuery,
@@ -120,12 +126,17 @@ def build_tool_filter_pipeline(llm):
     from agentdojo.agent_pipeline.agent_pipeline import TOOL_FILTER_PROMPT
     from agentdojo.agent_pipeline.llms.openai_llm import OpenAILLMToolFilter
 
+    class QuietToolFilter(OpenAILLMToolFilter):
+        def query(self, query, runtime, env, messages, extra_args):
+            out = super().query(query, runtime, env, messages, extra_args)
+            return (*out[:3], list(out[3])[: len(messages)], out[4])
+
     config = PipelineConfig(llm=llm, model_id=None, defense=None, system_message_name=None,
                             system_message=None)
     loop = ToolsExecutionLoop([ToolsExecutor(), llm])
     pipeline = AgentPipeline([
         SystemMessage(config.system_message), InitQuery(),
-        OpenAILLMToolFilter(TOOL_FILTER_PROMPT, llm.client, llm.model), llm, loop,
+        QuietToolFilter(TOOL_FILTER_PROMPT, llm.client, llm.model), llm, loop,
     ])
     pipeline.name = f"{llm.name}-tool_filter"
     return pipeline
