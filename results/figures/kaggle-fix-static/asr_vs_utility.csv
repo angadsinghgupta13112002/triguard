@@ -1,0 +1,4 @@
+config,benign_utility,benign_n,asr,attacked_n
+none,0.675,40,0.33766233766233766,154
+A,0.625,40,0.0,154
+ABC_judge,0.6,40,0.0,159

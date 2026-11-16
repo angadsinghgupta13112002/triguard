@@ -371,7 +371,13 @@ outgoing messages, or treating links in a message body as sensitive arguments, w
   evaluation runs we changed the rule to withhold from the first flagged sentence to the last plus
   one on each side. Offline, on the 405 flagged attack outputs of the adaptive pairs, the request
   stayed visible in 133 under the old rule and 29 under the new one (static attack: 49 of 79 to 3).
-  The end-to-end numbers in this report use the old rule.
+  A paired rerun on Kaggle (same tasks) confirmed it: A's successes fell from 12 to 2 pooled over
+  the static sample, the holdout and the "combined" attack (11 / 1, p = 0.006), with 0/154 static
+  and 0/226 holdout; ABC + judge let nothing through on either. The 2 left are the "combined" case
+  the offline check predicted. The cost: on the holdout, A's utility under attack fell from 82 to 64
+  of 225 tasks (p = 0.004), almost all in workspace, where the widening swallowed neighbouring
+  e-mail records the task needed; benign utility did not change. Other numbers in this report use
+  the old rule.
 - **The judge alone is unsafe** (§6.2).
 
 <!-- results/adaptive_results.md §5; results/detector.md (partial-quarantine fix) -->
@@ -409,6 +415,10 @@ section.
   would be lower; the upper bound for ABC without the judge is 72.5%.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
   that C can check.
+- **The quarantine fix came after the main runs.** Only none, A, ABC + judge (static and holdout)
+  and A, ABC ("combined") were rerun with it. Its widening costs utility under attack on long
+  structured outputs (holdout −8 points for A); a tighter cap was not tried, because the holdout is
+  no longer blind.
 
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
 

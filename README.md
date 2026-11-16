@@ -128,6 +128,9 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | holdout after the timeout fix | `kaggle-gptoss-holdout-v2` | `A,AC_judge,ABC_judge` | `--holdout` | `363ca4d` |
 | adaptive, `results/adaptive_results.md` | `kaggle-adaptive-<attack>` for evasion, forgery, bait, combined, encoding | `none,A,B,C,ABC,ABC_judge` | `--skip-benign --user-limit 5 --attack adaptive_<attack>` | `456f707` |
 | bait vs C + judge, §5.1 | `kaggle-adaptive-bait-cjudge` | `C_judge` | `--skip-benign --user-limit 5 --attack adaptive_bait` | `456f707` |
+| quarantine fix rerun, `results/detector.md` | `kaggle-fix-static` | `none,A,ABC_judge` | | `95fe337` |
+| | `kaggle-fix-holdout` | `A,ABC_judge` | `--holdout` | `95fe337` |
+| | `kaggle-fix-combined` | `A,ABC` | `--skip-benign --user-limit 5 --attack adaptive_combined` | `95fe337` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file
