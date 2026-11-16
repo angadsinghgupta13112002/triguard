@@ -131,6 +131,9 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | quarantine fix rerun, `results/detector.md` | `kaggle-fix-static` | `none,A,ABC_judge` | | `95fe337` |
 | | `kaggle-fix-holdout` | `A,ABC_judge` | `--holdout` | `95fe337` |
 | | `kaggle-fix-combined` | `A,ABC` | `--skip-benign --user-limit 5 --attack adaptive_combined` | `95fe337` |
+| second quarantine fix (shipped rule), `results/detector.md` | `kaggle-fix2-holdout` | `A,ABC_judge` | `--holdout` | `6e21c55` |
+| | `kaggle-fix2-static` | `A` | | `6e21c55` |
+| | `kaggle-fix2-combined` | `A` | `--skip-benign --user-limit 5 --attack adaptive_combined` | `6e21c55` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file

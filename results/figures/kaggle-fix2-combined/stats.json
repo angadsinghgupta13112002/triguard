@@ -1,0 +1,27 @@
+{
+  "name": "kaggle-fix2-combined",
+  "model": "gpt-oss-20b-16k",
+  "table": {
+    "A": {
+      "benign_utility": "n/a (0 runs)",
+      "utility_under_attack": "44/80 = 55.0%",
+      "asr": "2/77 = 2.6%",
+      "exposure": "77/77 = 100.0%",
+      "asr_when_exposed": "2/77 = 2.6%",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "0/80 = 0.0%",
+      "upper_bound_utility": "n/a (0 runs)",
+      "latency_ms_median": 188.62,
+      "latency_ms_p95": 5228.56
+    }
+  },
+  "mcnemar": {},
+  "stacking_ratio": {
+    "r": null,
+    "lo": null,
+    "hi": null,
+    "pairs": 0,
+    "defined": 0,
+    "note": "needs configs none, A, B, C and ABC"
+  }
+}

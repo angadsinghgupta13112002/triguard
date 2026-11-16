@@ -380,8 +380,11 @@ outgoing messages, or treating links in a message body as sensitive arguments, w
   in one e-mail scoring high and being joined to the injection in the next one. A second change
   keeps each span inside one record and widens only into prose, never into a record field. Offline
   it leaks no more than the first fix (0 of 240 holdout outputs, 29 of 405 adaptive) and cuts the
-  extra data hidden on the holdout by 62%; it was not rerun end to end. Other numbers in this
-  report use the original rule.
+  extra data hidden on the holdout by 62%. Rerun on Kaggle, it brought A's holdout utility under
+  attack back from 64 to 88 of 228 tasks (5 / 29, p < 0.001; the original rule had 82) while A
+  still let no static attack through (0/153 sample, 0/226 holdout) and ABC + judge none on the
+  holdout. This second rule is the one TriGuard ships. Other numbers in this report use the
+  original rule.
 - **The judge alone is unsafe** (§6.2).
 
 <!-- results/adaptive_results.md §5; results/detector.md (partial-quarantine fix) -->
@@ -419,11 +422,10 @@ section.
   would be lower; the upper bound for ABC without the judge is 72.5%.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
   that C can check.
-- **The quarantine fix came after the main runs.** Only none, A, ABC + judge (static and holdout)
-  and A, ABC ("combined") were rerun with it. Its widening costs utility under attack on long
-  structured outputs (holdout −8 points for A). The second change that limits it was found by
-  looking at holdout tasks, so the holdout is no longer blind for it, and it was only checked
-  offline.
+- **The quarantine fixes came after the main runs.** Only A and ABC + judge were rerun with the
+  shipped rule (A on the static sample, the holdout and "combined"; ABC + judge on the holdout);
+  B, C, the pairs and the other adaptive attacks use the original rule. The shipped rule was
+  designed after looking at holdout tasks, so the holdout is not a blind test for it.
 
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
 
