@@ -138,6 +138,7 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | external baselines, `results/baselines.md` | `kaggle-baselines` | `agentdojo_pi_detector,agentdojo_repeat_user_prompt` (its tool filter and MELON rows are invalid) | | `af51339` |
 | | `kaggle-baselines-v2` | `agentdojo_tool_filter,melon` | | `26e7ab5` |
 | | `kaggle-injecagent-base` | `none,A,C,ABC` | `--benchmark injecagent --settings base` (set aside: native tool calls dropped) | `ed2d57f` |
+| | `kaggle-injecagent-enhanced` (Samuel's account) | `none,A,C,ABC` | `--benchmark injecagent --settings enhanced` (set aside, same reason) | `ed2d57f` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file
