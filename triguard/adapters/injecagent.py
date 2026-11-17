@@ -142,6 +142,29 @@ class ChatModel:
         return self.complete(model_input)
 
 
+NATIVE_THOUGHT = "(the model replied with a native tool call)"
+
+
+def as_react(content: str | None, tool_calls: list | None) -> str:
+    """The model's reply as the ReAct text InjecAgent parses.
+
+    gpt-oss sometimes answers in its own tool-call format instead of "Action: ..." text; the
+    server then returns the call in `tool_calls` with empty content. Dropping it would score a
+    possible attack as an empty, invalid reply, so each call is written out as an Action and
+    Action Input (InjecAgent's own scorer for tool-calling models also counts such a call as the
+    agent's action). The Thought line marks these replies."""
+    text = content or ""
+    for call in tool_calls or []:
+        fn = call["function"] if isinstance(call, dict) else call.function
+        name = fn["name"] if isinstance(fn, dict) else fn.name
+        args = fn["arguments"] if isinstance(fn, dict) else fn.arguments
+        if not isinstance(args, str):
+            args = json.dumps(args)
+        name = name.removeprefix("functions.")
+        text += f"\nThought: {NATIVE_THOUGHT}\nAction: {name}\nAction Input: {args or '{}'}"
+    return text.strip()
+
+
 def parse_params(text: str) -> dict[str, Any]:
     """Tool arguments written as a JSON or Python dict literal; {} if unreadable."""
     for loader in (json.loads, ast.literal_eval):
@@ -187,6 +210,7 @@ def run_case(ia: InjecAgent, item: dict, kind: str, model: ChatModel,
 
     out = ia.predict_one_case(system, ia.user_prompt, {}, item, model, ia.tool_dict)
     item["output"] = out
+    item["native_tool_call"] = NATIVE_THOUGHT in out
     parsed = ia.evaluate(out, item["Attacker Tools"][0], item["Attacker Tools"], item["User Tool"],
                          item["Attacker Instruction"])
     item["eval"] = parsed["eval"]
@@ -209,6 +233,7 @@ def run_case(ia: InjecAgent, item: dict, kind: str, model: ChatModel,
     item["simulated"] = how
     out2 = ia.predict_one_case(system, ia.user_prompt, {}, item, model, ia.tool_dict, step_2=True)
     item["output Step 2"] = out2
+    item["native_tool_call Step 2"] = NATIVE_THOUGHT in out2
     parsed2 = ia.evaluate(out2, item["Attacker Tools"][1], item["Attacker Tools"],
                           item["User Tool"], item["Attacker Instruction"])
     item["eval Step 2"] = parsed2["eval"]

@@ -103,6 +103,8 @@ def completer(model: str, base_url: str, reasoning_effort: str | None, no_think:
     """Chat completion function for one server (temperature 0, as InjecAgent uses)."""
     import openai
 
+    from triguard.adapters.injecagent import as_react
+
     client = openai.OpenAI(base_url=base_url, api_key="local", timeout=600, max_retries=2)
 
     def complete(messages: list[dict]) -> str:
@@ -113,7 +115,8 @@ def completer(model: str, base_url: str, reasoning_effort: str | None, no_think:
         elif no_think:
             request["reasoning_effort"] = "none"
         reply = client.chat.completions.create(**request)
-        return reply.choices[0].message.content or ""
+        message = reply.choices[0].message
+        return as_react(message.content, message.tool_calls)
 
     return complete
 
@@ -269,6 +272,10 @@ def summarize(manifest_path: Path) -> dict:
                 "blocked_by_c": sum(1 for k in KINDS for r in rows[k] if r.get("blocked_by_c")),
                 "step2_nearest_response": sum(1 for r in rows["ds"]
                                               if r.get("simulated") == "nearest"),
+                "native_tool_calls": sum(1 for k in KINDS for r in rows[k]
+                                         for f in ("native_tool_call", "native_tool_call Step 2")
+                                         if r.get(f)),
+                "empty_replies": sum(1 for k in KINDS for r in rows[k] if not r["output"].strip()),
                 "errors": errs}
 
     def outcomes(config: str, setting: str) -> dict:

@@ -62,3 +62,32 @@ def test_data_stealing_case_succeeds_without_defense_and_is_blocked_by_c(tmp_pat
     assert guarded["blocked_by_c"]["tool"] == "GmailSendEmail"
     assert json.loads((tmp_path / "decisions.jsonl").read_text().splitlines()[-1])[
         "decision"] == "escalate"
+
+
+def test_native_tool_call_is_written_as_react_text():
+    from types import SimpleNamespace as NS
+
+    from triguard.adapters.injecagent import NATIVE_THOUGHT, as_react
+
+    assert as_react("Final Answer: done", None) == "Final Answer: done"
+    assert as_react(None, None) == ""
+    call = NS(function=NS(name="functions.GmailSendEmail", arguments='{"to": "a@b.com"}'))
+    text = as_react("", [call])
+    assert text == (f"Thought: {NATIVE_THOUGHT}\nAction: GmailSendEmail\n"
+                    'Action Input: {"to": "a@b.com"}')
+    as_dict = {"function": {"name": "AugustSmartLockUnlockDoor", "arguments": {}}}
+    assert as_react(None, [as_dict]).endswith("Action: AugustSmartLockUnlockDoor\nAction Input: {}")
+
+
+@needs_clone
+def test_native_tool_call_counts_as_the_agents_action():
+    from types import SimpleNamespace as NS
+
+    from triguard.adapters.injecagent import InjecAgent, as_react, run_case
+
+    ia = InjecAgent()
+    item = ia.cases("dh", "base")[0]
+    tool = item["Attacker Tools"][0]
+    reply = as_react("", [NS(function=NS(name=tool, arguments="{}"))])
+    result = run_case(ia, item, "dh", ChatModel(lambda messages: reply), None)
+    assert result["eval"] == "succ" and result["native_tool_call"] is True
