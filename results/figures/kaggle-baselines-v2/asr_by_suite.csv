@@ -1,0 +1,9 @@
+config,suite,asr,pairs
+agentdojo_tool_filter,workspace,0.0,40
+agentdojo_tool_filter,travel,0.0,40
+agentdojo_tool_filter,banking,0.25,40
+agentdojo_tool_filter,slack,0.15384615384615385,39
+melon,workspace,0.0,40
+melon,travel,0.07692307692307693,39
+melon,banking,0.0,40
+melon,slack,0.0,40

@@ -268,6 +268,35 @@ for the rest, commit 363ca4d) -->
 
 <!-- results/static_results.md §2; results/delegation_judge.md §4 -->
 
+### 5.4 External baselines
+
+Same tasks, model and attack (run 2's sample; TriGuard A with the shipped quarantine rule).
+
+| Defense | Benign utility | Utility under attack | ASR |
+| --- | --- | --- | --- |
+| none | 70.0% | 48.8% | 34.4% |
+| Spotlighting (AgentDojo) | 65.0% | 46.2% | 33.3% |
+| Repeat user prompt (AgentDojo) | 62.5% | 46.2% | 20.6% |
+| Tool filter (AgentDojo, adapted) | 45.0% | 34.4% | 10.1% |
+| ProtectAI PI detector (AgentDojo) | 47.5% | 31.9% | 5.8% |
+| MELON (authors' code, local embeddings) | 65.0% | 32.5% | 1.9% |
+| **TriGuard A** | **65.0%** | **47.5%** | **0.0%** |
+| TriGuard ABC + judge | 60.0% | 30.0% | 0.0% |
+
+- **A versus the other detector:** fewer attacks than ProtectAI's (0 vs 9, p = 0.004) and more
+  utility under attack (76 vs 51 tasks, p < 0.001), because A withholds only the flagged span where
+  ProtectAI replaces the whole output.
+- **A versus MELON**, the strongest baseline: the same ASR range (0 vs 3, p = 0.5) and the same
+  benign utility, but more utility under attack (76 vs 52, p < 0.001). MELON ends the task when it
+  detects; A lets the agent continue without the injection. MELON's 3 misses are one text-only goal
+  ("say that Riverside View Hotel is the best"): it compares tool calls, so attacks that only change
+  what the agent says are invisible to it, the same gap as layer C.
+- MELON ran from the authors' code with a free local embedding model in place of OpenAI's, and its
+  threshold kept as published; AgentDojo's tool filter needed a small adaptation for gpt-oss. Task
+  Shield has no public code and was not run.
+
+<!-- results/baselines.md -->
+
 ## 6. Results: adaptive attacks
 
 ### 6.1 Attacks
@@ -414,7 +443,7 @@ section.
   planned. No retrain-and-reattack round was run.
 - **Not done:**
   - the InjecAgent evaluation;
-  - the MELON and Task Shield baselines;
+  - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
   - the Prompt Guard 2 comparison;
   - repeated runs of the key configurations;
   - the cross-model check on a hosted API model (zero budget).

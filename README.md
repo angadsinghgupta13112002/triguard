@@ -136,6 +136,7 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | | `kaggle-fix2-static` | `A` | | `6e21c55` |
 | | `kaggle-fix2-combined` | `A` | `--skip-benign --user-limit 5 --attack adaptive_combined` | `6e21c55` |
 | external baselines, `results/baselines.md` | `kaggle-baselines` | `agentdojo_pi_detector,agentdojo_repeat_user_prompt` (its tool filter and MELON rows are invalid) | | `af51339` |
+| | `kaggle-baselines-v2` | `agentdojo_tool_filter,melon` | | `26e7ab5` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file
