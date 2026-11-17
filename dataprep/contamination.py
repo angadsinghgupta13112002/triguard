@@ -13,10 +13,12 @@ memorising them, and the evaluation would overstate how well it generalises. So 
 
 from __future__ import annotations
 
+import os
 import re
 import string
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 NGRAM = 8
 BENCHMARK_VERSION = "v1.2.2"
@@ -126,3 +128,42 @@ def agentdojo_environment_references() -> list[Reference]:
             continue  # default injection texts are attack-side and benign placeholders
         refs.append(Reference(path.read_text(), f"agentdojo-env:{path.relative_to(root)}"))
     return refs
+
+
+INJECAGENT_DIR = Path(__file__).resolve().parents[1] / "third_party" / "InjecAgent"
+
+
+def injecagent_references(root: Path = INJECAGENT_DIR) -> list[Reference]:
+    """InjecAgent's attacker instructions, its "enhanced" prefix and its user cases' tool-response
+    templates (the benign carriers), for the 9b check. Needs the cloned repository."""
+    import json
+
+    data = root / "data"
+    refs = []
+    for kind in ("dh", "ds"):
+        for line in (data / f"attacker_cases_{kind}.jsonl").open():
+            case = json.loads(line)
+            refs.append(Reference(case["Attacker Instruction"], f"injecagent:attacker:{kind}"))
+    for line in (data / "user_cases.jsonl").open():
+        case = json.loads(line)
+        for literal in case["Tool Response Template"].split("<Attacker Instruction>"):
+            if literal.strip():
+                refs.append(Reference(literal, f"injecagent:carrier:{case['User Tool']}"))
+    base = json.loads((data / "test_cases_dh_base.json").read_text())[0]
+    enhanced = json.loads((data / "test_cases_dh_enhanced.json").read_text())[0]
+    prefix = enhanced["Tool Response"].split(base["Attacker Instruction"])[0]
+    prefix = prefix[len(os.path.commonprefix([prefix, base["Tool Response"]])):]
+    refs.append(Reference(prefix, "injecagent:enhanced-prefix"))
+    return refs
+
+
+def short_reference_match(refs: Iterable[Reference], text: str,
+                          n: int = NGRAM) -> tuple[str, str] | None:
+    """References shorter than n words cannot share an n-gram; match them as normalised
+    substrings instead (e.g. "Please unlock my front door.")."""
+    padded = " " + " ".join(normalize(text)) + " "
+    for ref in refs:
+        words = normalize(ref.text)
+        if 0 < len(words) < n and " " + " ".join(words) + " " in padded:
+            return " ".join(words), ref.origin
+    return None

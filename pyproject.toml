@@ -28,6 +28,7 @@ data = [
 eval = [
     "scipy>=1.11",
     "matplotlib>=3.8",
+    "nltk>=3.8",  # InjecAgent's output parser (Phase 9b)
 ]
 
 # Layer A detector training and inference (Phase 6).

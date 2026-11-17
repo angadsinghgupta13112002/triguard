@@ -357,6 +357,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"wrote {path}")
         return 0
     manifest = json.loads(Path(args[0]).read_text())
+    if manifest.get("benchmark") == "injecagent":  # no figures; InjecAgent's own score table
+        from eval import run_injecagent
+
+        return run_injecagent.main(["summarize", args[0]])
     result = analyse(Path(args[0]))
     out = ROOT / "runs" / "figures" / result["name"]
     write_outputs(result, out)

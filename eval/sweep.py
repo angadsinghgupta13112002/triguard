@@ -223,6 +223,11 @@ def parse_args(argv):
     p.add_argument("--jobs", type=int, default=1, help="runs executed at the same time")
     p.add_argument("--api-key-env", default=None)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--benchmark", choices=("agentdojo", "injecagent"), default="agentdojo",
+                   help="injecagent hands the sweep to eval.run_injecagent (sample options unused)")
+    p.add_argument("--settings", default="base,enhanced", help="InjecAgent settings")
+    p.add_argument("--case-limit", type=int, default=None,
+                   help="InjecAgent: first N cases per test-case file")
     return p.parse_args(argv)
 
 
@@ -282,6 +287,18 @@ def execute(todo: list[Run], configs: dict, args) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Plan a sweep, run what is missing, and write its manifest."""
     args = parse_args(argv)
+    if args.benchmark == "injecagent":
+        from eval import run_injecagent
+
+        forward = ["sweep", "--model", args.model, "--configs", args.configs or "none,A,ABC",
+                   "--settings", args.settings, "--jobs", str(args.jobs)]
+        for flag, value in (("--name", args.name), ("--base-url", args.base_url),
+                            ("--reasoning-effort", args.reasoning_effort),
+                            ("--limit", args.case_limit)):
+            if value is not None:
+                forward += [flag, str(value)]
+        forward += ["--no-think"] * args.no_think + ["--dry-run"] * args.dry_run
+        return run_injecagent.main(forward)
     configs = load_configs(args.configs.split(",") if args.configs else None)
     unsupported = [n for n, c in configs.items() if c["defense"] == "prompt_guard_2"]
     if unsupported:
