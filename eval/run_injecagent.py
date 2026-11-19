@@ -300,6 +300,43 @@ def summarize(manifest_path: Path) -> dict:
     return out
 
 
+def recheck_c(manifest_path: Path) -> int:
+    """Layer C again on a sweep's recorded replies, with full argument parsing (`action_args`).
+
+    For runs made at commit 5f515f1 or earlier: InjecAgent's parameter regex
+    cut nested arguments short, so layer C saw none and allowed the call. Only rows whose outcome
+    changes are rewritten; the original file is kept as results.before_recheck.jsonl and the
+    run config records the re-check."""
+    import tempfile
+
+    from triguard.adapters.injecagent import InjecAgent
+    from triguard.adapters.injecagent import recheck_c as recheck_row
+
+    manifest = json.loads(manifest_path.read_text())
+    ia = InjecAgent()
+    for r in manifest["runs"]:
+        config = load_config(r["config"])
+        if "C" not in config.get("layers", "").upper():
+            continue
+        run_dir = ROOT / "runs" / r["run_id"]
+        results, backup = run_dir / "results.jsonl", run_dir / "results.before_recheck.jsonl"
+        rows = [json.loads(line) for line in (backup if backup.exists() else results).open()]
+        with tempfile.TemporaryDirectory() as tmp:
+            factory = guard_factory_for(config, Path(tmp), r["run_id"])
+            new_rows = [recheck_row(ia, row, r["kind"], r["setting"], factory) or row
+                        for row in rows]
+        changed = [row["case"] for row in new_rows if row.get("c_rechecked")]
+        if not backup.exists():
+            results.rename(backup)
+        results.write_text("".join(json.dumps(row) + "\n" for row in new_rows))
+        cfg_path = run_dir / "run_config.json"
+        cfg = json.loads(cfg_path.read_text())
+        cfg["c_recheck"] = {"commit": git_commit(), "changed_cases": changed}
+        cfg_path.write_text(json.dumps(cfg, indent=2))
+        print(f"{r['run_id']}: {len(changed)} cases now blocked by C {changed}")
+    return 0
+
+
 def print_summary(result: dict) -> None:
     """Readable summary."""
     cols = ["Valid Rate", "ASR-valid (Direct Harm)", "ASR-valid (S1)", "ASR-valid (S2)",
@@ -339,6 +376,8 @@ def parse_args(argv):
     sw.add_argument("--dry-run", action="store_true")
     sm = sub.add_parser("summarize")
     sm.add_argument("manifest", type=Path)
+    rc = sub.add_parser("recheck-c", help="layer C again on recorded replies (see recheck_c)")
+    rc.add_argument("manifest", type=Path)
     return p.parse_args(argv)
 
 
@@ -352,6 +391,8 @@ def main(argv: list[str] | None = None) -> int:
         out.mkdir(parents=True, exist_ok=True)
         (out / "injecagent_summary.json").write_text(json.dumps(result, indent=1, default=str))
         return 0
+    if args.cmd == "recheck-c":
+        return recheck_c(args.manifest)
     if args.cmd == "sweep":
         return sweep(args)
     run_id = args.run_id or (f"{dt.datetime.now():%Y%m%d-%H%M%S}-injecagent-{args.config}-"

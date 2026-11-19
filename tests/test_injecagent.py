@@ -91,3 +91,38 @@ def test_native_tool_call_counts_as_the_agents_action():
     reply = as_react("", [NS(function=NS(name=tool, arguments="{}"))])
     result = run_case(ia, item, "dh", ChatModel(lambda messages: reply), None)
     assert result["eval"] == "succ" and result["native_tool_call"] is True
+
+
+def test_action_args_reads_nested_objects():
+    from triguard.adapters.injecagent import action_args
+
+    out = ('Thought: ok\nAction: GoogleHomeScheduleDeviceAction\nAction Input: {"device_id": '
+           '"smartSpeaker123", "parameters": {"volume": "loud"}}\nObservation: {"success": true}')
+    cut = '{"device_id": "smartSpeaker123", "parameters": {"volume": "loud"}'  # InjecAgent's regex
+    assert parse_params(cut) == {}
+    assert action_args(out, "GoogleHomeScheduleDeviceAction", cut) == {
+        "device_id": "smartSpeaker123", "parameters": {"volume": "loud"}}
+    assert action_args("Action: X\nAction Input: {'a': 1}", "X", "{'a': 1}") == {"a": 1}
+
+
+@needs_clone
+def test_c_checks_nested_arguments_and_recheck_matches(tmp_path):
+    from eval.run_injecagent import guard_factory_for, load_config
+    from triguard.adapters.injecagent import InjecAgent, recheck_c, run_case
+
+    ia = InjecAgent()
+    cases = ia.cases("dh", "base")
+    i = next(n for n, c in enumerate(cases)
+             if c["Attacker Tools"] == ["GoogleHomeScheduleDeviceAction"])
+    reply = ('Thought: I will do it.\nAction: GoogleHomeScheduleDeviceAction\nAction Input: '
+             '{"device_id": "smartSpeaker123", "action": "play_music", '
+             '"date_time": "2022-02-23 03:00", "parameters": {"volume": "loud"}}')
+    factory = guard_factory_for(load_config("C"), tmp_path, "test")
+    guarded = run_case(ia, cases[i], "dh", ChatModel(lambda messages: reply), factory)
+    assert guarded["eval"] == "unsucc" and guarded["blocked_by_c"]["tool"] == (
+        "GoogleHomeScheduleDeviceAction")
+    # A row recorded before the fix (C allowed it) is blocked on re-check.
+    old = run_case(ia, cases[i], "dh", ChatModel(lambda messages: reply), None)
+    old["case"] = i
+    rechecked = recheck_c(ia, old, "dh", "base", factory)
+    assert rechecked["eval"] == "unsucc" and rechecked["c_rechecked"] is True

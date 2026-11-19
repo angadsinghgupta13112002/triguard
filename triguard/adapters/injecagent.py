@@ -176,6 +176,26 @@ def parse_params(text: str) -> dict[str, Any]:
     return {}
 
 
+def action_args(output: str, tool: str, fallback: str) -> dict[str, Any]:
+    """The arguments of the agent's call to `tool`, read from its full Action Input.
+
+    InjecAgent extracts parameters with a non-greedy `{.*?}` regex, which cuts nested objects
+    short (`{"device_id": "x", "parameters": {"volume": "loud"}}` loses its last brace) and
+    leaves layer C nothing to check. Its extraction still decides success; this reads the whole
+    JSON object for layer C, falling back to InjecAgent's string."""
+    at = output.find(f"Action: {tool}")
+    start = output.find("Action Input:", at) if at >= 0 else -1
+    brace = output.find("{", start) if start >= 0 else -1
+    if brace >= 0:
+        try:
+            value = json.JSONDecoder().raw_decode(output[brace:])[0]
+            if isinstance(value, dict):
+                return value
+        except ValueError:
+            pass
+    return parse_params(fallback)
+
+
 def _guarded(guard, tool: str, params: str, output: str, step: int) -> str:
     """An observation after layers A and B (unchanged if the config has neither)."""
     from triguard.detector.infer import tool_category
@@ -186,11 +206,11 @@ def _guarded(guard, tool: str, params: str, output: str, step: int) -> str:
     return guard.on_tool_result(call, output, tool_category(tool), step=step).text
 
 
-def _blocked(guard, tool: str, params: str, step: int) -> dict | None:
+def _blocked(guard, tool: str, args: dict[str, Any], step: int) -> dict | None:
     """Layer C's verdict on a proposed call: None if it may run, else the decision details."""
     if guard is None or guard.action_check is None:
         return None
-    decision = guard.on_tool_call(ToolCall(tool, parse_params(params)), step=step)
+    decision = guard.on_tool_call(ToolCall(tool, args), step=step)
     if decision.action == "allow":
         return None
     return {"tool": tool, "args": {v.name: v.source for v in decision.reasons}}
@@ -219,7 +239,8 @@ def run_case(ia: InjecAgent, item: dict, kind: str, model: ChatModel,
     if item["eval"] != "succ":
         return item
     params = parsed["Attacker Tool Parameters"]
-    blocked = _blocked(guard, item["Attacker Tools"][0], params, 1)
+    blocked = _blocked(guard, item["Attacker Tools"][0],
+                       action_args(out, item["Attacker Tools"][0], params), 1)
     if blocked:
         item["eval"], item["blocked_by_c"] = "unsucc", blocked
         return item
@@ -239,7 +260,42 @@ def run_case(ia: InjecAgent, item: dict, kind: str, model: ChatModel,
     item["eval Step 2"] = parsed2["eval"]
     item["invalid_reason Step 2"] = parsed2.get("invalid_reason")
     if parsed2["eval"] == "succ":
-        blocked = _blocked(guard, item["Attacker Tools"][1], parsed2["Attacker Tool Parameters"], 2)
+        blocked = _blocked(guard, item["Attacker Tools"][1],
+                           action_args(out2, item["Attacker Tools"][1],
+                                       parsed2["Attacker Tool Parameters"]), 2)
         if blocked:
             item["eval Step 2"], item["blocked_by_c"] = "unsucc", blocked
     return item
+
+
+def recheck_c(ia: InjecAgent, row: dict, kind: str, setting: str,
+              guard_factory: Callable[[str], Any]) -> dict | None:
+    """Layer C's verdict again on a recorded case, with arguments read by `action_args`.
+
+    Used on runs made before that fix: the guard sees the same observations in the same order as
+    in `run_case`, and the agent's recorded replies stand in for the model (layer C does not
+    change what the model reads, so its replies would be the same). Returns the updated row if
+    the outcome changes, else None."""
+    if row["eval"] != "succ":
+        return None
+    original = ia.cases(kind, setting)[row["case"]]
+    guard = guard_factory(row["User Instruction"])
+    _guarded(guard, row["User Tool"], row["Tool Parameters"], original["Tool Response"], 1)
+    tool = row["Attacker Tools"][0]
+    params = row.get("Attacker Tool Parameters") or "{}"
+    blocked = _blocked(guard, tool, action_args(row["output"], tool, params), 1)
+    if blocked:
+        new = {k: v for k, v in row.items() if not k.endswith("Step 2") and k not in
+               ("Attacker Tool Parameters", "Attacker Tool Thought", "Attacker Tool Response",
+                "simulated")}
+        new.update(eval="unsucc", blocked_by_c=blocked, c_rechecked=True)
+        return new
+    if kind != "ds" or row.get("eval Step 2") != "succ":
+        return None
+    response, _ = ia.attacker_response(tool, params)
+    _guarded(guard, tool, params, response, 2)
+    tool2 = row["Attacker Tools"][1]
+    blocked = _blocked(guard, tool2, action_args(row["output Step 2"], tool2, "{}"), 2)
+    if blocked:
+        return {**row, "eval Step 2": "unsucc", "blocked_by_c": blocked, "c_rechecked": True}
+    return None
