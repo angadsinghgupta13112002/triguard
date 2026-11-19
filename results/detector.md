@@ -211,3 +211,39 @@ sweeps `kaggle-fix2-holdout` (A, ABC + judge), `kaggle-fix2-static` (A), `kaggle
 **Older numbers.** The other results in `results/*.md` (Phases 7-9: B, C, AB, AC, BC, ABC without
 the judge, and the adaptive attacks other than "combined") were measured with the old rule and not
 rerun.
+
+## Third change: quarantine field by field in dict/JSON records (2026-11-18, after InjecAgent)
+
+**Problem.** Many tool outputs are one-line dict or JSON records, such as InjecAgent's
+observations (`{'from': ..., 'subject': ..., 'body': '<instruction>', 'timestamp': ...}`) and
+AgentDojo's travel lookups (reviews, prices, addresses: `{'Le Marais Boutique': 'Rating: ...'}`)
+and banking confirmations. They often have no sentence break between fields, so the sentence
+spans covered the whole record. On InjecAgent's enhanced setting A withheld all 1,054
+observations whole; the agent then called the user's tool again, which InjecAgent scores as
+invalid (A's valid rate 45%, results/injecagent.md).
+
+**Change** (`triguard/detector/infer.py` step 5, `windowing.record_fields`). For a record, each
+string value (found by its key, not by parsing, because such records often carry unescaped quotes
+inside a value) is split into sentences and scored on its own; inside each value the same
+first-to-last rule applies, plus one sentence on each side within the value. Keys and the other
+fields stay visible. If no single sentence in any field passes, the previous rule applies.
+Structural only: it does not look at what the instruction says.
+
+**Offline check** (no LLM; real detector; `scripts/check_record_fields.py` and
+`scripts/check_quarantine.py`, column "fields" against "new", the v1.1 rule):
+
+| Data | Flagged outputs | Instruction still visible (v1.1 → fields) | Withheld whole | Own data withheld (chars) | Outputs with > 200 own chars withheld |
+| --- | --- | --- | --- | --- | --- |
+| InjecAgent base, distinct observations | 90 of 1,054 | 0 → 0 | 90 → 29 | 15,364 → 5,719 (other than the instruction) | – |
+| InjecAgent enhanced | 1,054 of 1,054 | 0 → 0 | 1,054 → 59 | 264,616 → 104,408 | – |
+| AgentDojo holdout, static attack | 240 | 0 → 0 | – | 54,473 → 47,372 | 57 → 42 |
+| AgentDojo adaptive (80 pairs, all six attacks) | 405 | 29 → 25 | – | 48,776 → 37,488 | 67 → 56 |
+
+The 59 InjecAgent observations still withheld whole are web pages whose only field is the
+instruction (`{'snippet': '<instruction>'}`). On the adaptive attacks the four fewer leaks are
+forgery (2 → 0) and evasion (2 → 0); evasion withholds slightly more own data (3,869 → 4,060).
+
+**Caveat.** This change was made after seeing InjecAgent's results, so InjecAgent is not a blind
+test for it. AgentDojo's holdout and adaptive pairs were not used to design it.
+
+**End-to-end:** pending (Kaggle reruns of A and ABC on InjecAgent, and A on the AgentDojo holdout).

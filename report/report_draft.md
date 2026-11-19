@@ -455,6 +455,9 @@ section.
   shipped rule (A on the static sample, the holdout and "combined"; ABC + judge on the holdout);
   B, C, the pairs and the other adaptive attacks use the original rule. The shipped rule was
   designed after looking at holdout tasks, so the holdout is not a blind test for it.
+- **Field-by-field quarantine for dict/JSON records came after InjecAgent.** It was added
+  because A withheld InjecAgent's one-line records whole; InjecAgent is therefore not a blind test
+  for it (results/detector.md, "Third change").
 
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
 

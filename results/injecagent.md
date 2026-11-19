@@ -93,6 +93,9 @@ out (n=1,053).
   The rise in ASR (none 4.3% → 8.1%) comes from the native calls the first run dropped.
 - Step 2 needed the nearest cached attacker output (not an exact match) in 19 cases under none.
 
+**Layer A's field-by-field quarantine** (added after these runs, results/detector.md "Third
+change") keeps the other fields of a flagged record visible; A and ABC are to be rerun with it.
+
 ### Enhanced setting (sweep kaggle-injecagent-v2-enhanced)
 
 Pending.

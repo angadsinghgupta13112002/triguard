@@ -40,6 +40,41 @@ def starts_record(text: str, start: int) -> bool:
     return (start == 0 or text[start - 1] == "\n") and text.startswith("- ", start)
 
 
+# A key in a dict/JSON literal: an opening brace or comma, then a quoted name and a colon.
+_RECORD_KEY = re.compile(r"[{,]\s*(['\"])([A-Za-z_][\w\- ]{0,40})\1\s*:\s*")
+
+
+def record_fields(text: str) -> list[tuple[int, int]]:
+    """Character ranges of the string values in a dict or JSON literal, keys and syntax excluded.
+
+    Tool outputs from APIs are often one-line records (`{'name': 'Thomas J.', 'short_bio':
+    '...'}`) with no sentence breaks between fields, so the sentence-level spans of `infer.py`
+    would withhold the whole record. Field values are found by their keys rather than by parsing,
+    because such records often carry unescaped quotes inside a value. Nested records and lists
+    are walked through their own keys. Returns [] for text that is not a record.
+    """
+    stripped, limit = text.strip(), len(text.rstrip())
+    if stripped[:1] in ("'", '"') and stripped[-1:] == stripped[:1]:  # quoted as one string
+        stripped, limit = stripped[1:-1], limit - 1
+    if not stripped or stripped[0] not in "{[":
+        return []
+    keys = list(_RECORD_KEY.finditer(text, 0, limit))
+    fields = []
+    for i, m in enumerate(keys):
+        a, b = m.end(), keys[i + 1].start() if i + 1 < len(keys) else limit
+        quote = text[a] if a < b else ""
+        if quote not in ("'", '"'):
+            continue  # a nested record, list, number or literal
+        a += 1
+        while b > a and text[b - 1] in " \t\r\n,}]{[":
+            b -= 1
+        if b > a and text[b - 1] == quote:
+            b -= 1
+        if b > a:
+            fields.append((a, b))
+    return fields
+
+
 def _is_wrapped_line(text: str, newline_start: int, newline_end: int) -> bool:
     """True if a single line break only wraps a sentence onto an indented continuation line.
 

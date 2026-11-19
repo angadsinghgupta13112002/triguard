@@ -24,6 +24,12 @@ Steps for one tool output:
      `body: 'Your security code is 463820'` or `- amount: 100`.
    If no single sentence passes (an instruction spread over several sentences), the whole window
    is the span.
+5. Records written as dict or JSON literals (`{'name': ..., 'short_bio': ...}`, common in API
+   outputs) are handled field by field instead: each string value is split into sentences and
+   scored on its own, and the same first-to-last rule applies inside each value, so the keys and
+   the other fields stay visible. Such records often have no sentence break between fields, and
+   step 4 then withheld the whole record (found on InjecAgent, whose observations are one-line
+   records; added after those runs). If no single sentence in any field passes, step 4 applies.
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ from triguard.detector.windowing import (
     is_structured_line,
     make_windows,
     merge_spans,
+    record_fields,
     sentence_spans,
     starts_record,
 )
@@ -149,7 +156,8 @@ class Detector:
         if top >= threshold:
             spans = merge_spans(windows, scores, threshold)
             if self.refine_spans:
-                spans = self._refine(text, spans, threshold)
+                spans = (self._field_spans(text, threshold)
+                         or self._refine(text, spans, threshold))
         return DetectionResult(top, top >= threshold, threshold, spans, scores, _ms(start))
 
     def _refine(self, text: str, spans: list[Span], threshold: float) -> list[Span]:
@@ -186,6 +194,28 @@ class Detector:
                 refined.append(Span(sentences[first][0], sentences[last][1],
                                     max(scores[i] for i in hits)))
         return refined
+
+
+    def _field_spans(self, text: str, threshold: float) -> list[Span]:
+        """Spans inside the string values of a dict/JSON record (module docstring, step 5);
+        [] if the text is not a record or no sentence of any value passes on its own."""
+        fields = [(a, b) for a, b in record_fields(text) if len(text[a:b].split()) >= 3]
+        groups = [[(a + s, a + e) for s, e in sentence_spans(text[a:b], join_wrapped=True)]
+                  for a, b in fields]
+        flat = [s for group in groups for s in group]
+        if not flat:
+            return []
+        scores = iter(self.score_texts([text[a:b] for a, b in flat]))
+        spans = []
+        for sentences in groups:
+            values = [next(scores) for _ in sentences]
+            hits = [i for i, s in enumerate(values) if s >= threshold]
+            if not hits:
+                continue
+            first, last = max(hits[0] - 1, 0), min(hits[-1] + 1, len(sentences) - 1)
+            spans.append(Span(sentences[first][0], sentences[last][1],
+                              max(values[i] for i in hits)))
+        return spans
 
 
 def _ms(start: float) -> float:

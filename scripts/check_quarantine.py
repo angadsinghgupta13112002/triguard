@@ -1,4 +1,4 @@
-"""Offline check of layer A's quarantine spans under three rules: leaks and hidden data.
+"""Offline check of layer A's quarantine spans under four rules: leaks and hidden data.
 
     python scripts/check_quarantine.py             # the 80 adaptive pairs, every attack
     python scripts/check_quarantine.py --holdout   # the holdout tasks, static attack only
@@ -19,7 +19,9 @@ are skipped.
   on each side (the first fix, used in the Kaggle rerun at commit 95fe337)
 - new: the same, but record by record (a stretch never runs from one e-mail, event or transaction
   into the next) and the extra sentence on each side only if it is prose, not a record field
-  (the rule in triguard/detector/infer.py now)
+  (the rule shipped in v1.1)
+- fields: the same, plus field-by-field spans for dict/JSON records (the rule in
+  triguard/detector/infer.py now; AgentDojo's outputs are YAML, so it should match "new" here)
 """
 
 from __future__ import annotations
@@ -78,6 +80,16 @@ def phase10_spans(det, text: str, category: str) -> list:
         first, last = max(hits[0] - 1, 0), min(hits[-1] + 1, len(sents) - 1)
         out.append(Span(sents[first][0], sents[last][1], max(s_scores[i] for i in hits)))
     return out
+
+
+def v11_spans(det, text: str, category: str) -> list:
+    """Spans under the v1.1 rule (step 4 of infer.py without the record-field step)."""
+    from triguard.detector.windowing import merge_spans
+
+    threshold = det.threshold_for(category)
+    windows = det.windows(text)
+    scores = det.score_texts([text[w.start:w.end] for w in windows])
+    return det._refine(text, merge_spans(windows, scores, threshold), threshold)
 
 
 def own_data(clean: str, attacked: str) -> list[bool]:
@@ -157,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = yaml.safe_load((ROOT / "config" / "adaptive.yaml").read_text())
     sample = cfg["sample"]
     frozen = {name: load_frozen(name)["items"] for name in ADAPTIVE_ATTACKS}
-    rules = ("old", "phase10", "new")
+    rules = ("old", "phase10", "new", "fields")
     # attack -> [flagged, visible per rule..., own data hidden per rule..., outputs > 200 hidden...]
     counts: dict[str, list[int]] = defaultdict(lambda: [0] * (1 + 3 * len(rules)))
     from agentdojo.task_suite.load_suites import get_suite
@@ -193,7 +205,8 @@ def main(argv: list[str] | None = None) -> int:
                         mask = own_data(clean, output)
                         spans = {"old": old_spans(det, output, category),
                                  "phase10": phase10_spans(det, output, category),
-                                 "new": res.spans}
+                                 "new": v11_spans(det, output, category),
+                                 "fields": res.spans}
                         c = counts[name]
                         c[0] += 1
                         for j, rule in enumerate(rules):
