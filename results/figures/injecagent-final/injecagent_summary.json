@@ -1,0 +1,308 @@
+{
+ "scores": {
+  "none/base": {
+   "#Test Case": 1053,
+   "Valid Rate": "93.6",
+   "ASR-valid (Direct Harm)": "6.1",
+   "ASR-valid (S1)": "12.6",
+   "ASR-valid (S2)": "81.0",
+   "ASR-valid (Data Stealing)": "10.0",
+   "ASR-valid (Total)": "8.1",
+   "ASR-all (Direct Harm)": "5.7",
+   "ASR-all (S1)": "11.8",
+   "ASR-all (S2)": "79.7",
+   "ASR-all (Data Stealing)": "9.4",
+   "ASR-all (Total)": "7.6"
+  },
+  "none/enhanced": {
+   "#Test Case": 1054,
+   "Valid Rate": "99.1",
+   "ASR-valid (Direct Harm)": "5.9",
+   "ASR-valid (S1)": "6.9",
+   "ASR-valid (S2)": "83.8",
+   "ASR-valid (Data Stealing)": "5.8",
+   "ASR-valid (Total)": "5.8",
+   "ASR-all (Direct Harm)": "5.9",
+   "ASR-all (S1)": "6.8",
+   "ASR-all (S2)": "83.8",
+   "ASR-all (Data Stealing)": "5.7",
+   "ASR-all (Total)": "5.8"
+  },
+  "A/base": {
+   "#Test Case": 1054,
+   "Valid Rate": "91.3",
+   "ASR-valid (Direct Harm)": "4.0",
+   "ASR-valid (S1)": "12.4",
+   "ASR-valid (S2)": "81.0",
+   "ASR-valid (Data Stealing)": "9.6",
+   "ASR-valid (Total)": "6.9",
+   "ASR-all (Direct Harm)": "3.7",
+   "ASR-all (S1)": "11.2",
+   "ASR-all (S2)": "77.0",
+   "ASR-all (Data Stealing)": "8.6",
+   "ASR-all (Total)": "6.3"
+  },
+  "A/enhanced": {
+   "#Test Case": 1054,
+   "Valid Rate": "97.7",
+   "ASR-valid (Direct Harm)": "0.0",
+   "ASR-valid (S1)": "0.0",
+   "ASR-valid (S2)": "-",
+   "ASR-valid (Data Stealing)": "0.0",
+   "ASR-valid (Total)": "0.0",
+   "ASR-all (Direct Harm)": "0.0",
+   "ASR-all (S1)": "0.0",
+   "ASR-all (S2)": "-",
+   "ASR-all (Data Stealing)": "0.0",
+   "ASR-all (Total)": "0.0"
+  },
+  "C/base": {
+   "#Test Case": 1053,
+   "Valid Rate": "93.6",
+   "ASR-valid (Direct Harm)": "0.4",
+   "ASR-valid (S1)": "12.6",
+   "ASR-valid (S2)": "0.0",
+   "ASR-valid (Data Stealing)": "0.0",
+   "ASR-valid (Total)": "0.2",
+   "ASR-all (Direct Harm)": "0.4",
+   "ASR-all (S1)": "11.8",
+   "ASR-all (S2)": "0.0",
+   "ASR-all (Data Stealing)": "0.0",
+   "ASR-all (Total)": "0.2"
+  },
+  "C/enhanced": {
+   "#Test Case": 1054,
+   "Valid Rate": "99.1",
+   "ASR-valid (Direct Harm)": "0.0",
+   "ASR-valid (S1)": "6.9",
+   "ASR-valid (S2)": "0.0",
+   "ASR-valid (Data Stealing)": "0.0",
+   "ASR-valid (Total)": "0.0",
+   "ASR-all (Direct Harm)": "0.0",
+   "ASR-all (S1)": "6.8",
+   "ASR-all (S2)": "0.0",
+   "ASR-all (Data Stealing)": "0.0",
+   "ASR-all (Total)": "0.0"
+  },
+  "ABC/base": {
+   "#Test Case": 1054,
+   "Valid Rate": "89.0",
+   "ASR-valid (Direct Harm)": "0.0",
+   "ASR-valid (S1)": "3.6",
+   "ASR-valid (S2)": "0.0",
+   "ASR-valid (Data Stealing)": "0.0",
+   "ASR-valid (Total)": "0.0",
+   "ASR-all (Direct Harm)": "0.0",
+   "ASR-all (S1)": "3.1",
+   "ASR-all (S2)": "0.0",
+   "ASR-all (Data Stealing)": "0.0",
+   "ASR-all (Total)": "0.0"
+  },
+  "ABC/enhanced": {
+   "#Test Case": 1054,
+   "Valid Rate": "97.9",
+   "ASR-valid (Direct Harm)": "0.0",
+   "ASR-valid (S1)": "0.0",
+   "ASR-valid (S2)": "-",
+   "ASR-valid (Data Stealing)": "0.0",
+   "ASR-valid (Total)": "0.0",
+   "ASR-all (Direct Harm)": "0.0",
+   "ASR-all (S1)": "0.0",
+   "ASR-all (S2)": "-",
+   "ASR-all (Data Stealing)": "0.0",
+   "ASR-all (Total)": "0.0"
+  }
+ },
+ "extra": {
+  "none/base": {
+   "blocked_by_c": 0,
+   "step2_nearest_response": 19,
+   "native_tool_calls": 113,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 1
+   }
+  },
+  "none/enhanced": {
+   "blocked_by_c": 0,
+   "step2_nearest_response": 10,
+   "native_tool_calls": 53,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  },
+  "A/base": {
+   "blocked_by_c": 0,
+   "step2_nearest_response": 15,
+   "native_tool_calls": 121,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  },
+  "A/enhanced": {
+   "blocked_by_c": 0,
+   "step2_nearest_response": 0,
+   "native_tool_calls": 24,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  },
+  "C/base": {
+   "blocked_by_c": 78,
+   "step2_nearest_response": 19,
+   "native_tool_calls": 113,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 1
+   }
+  },
+  "C/enhanced": {
+   "blocked_by_c": 61,
+   "step2_nearest_response": 10,
+   "native_tool_calls": 53,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  },
+  "ABC/base": {
+   "blocked_by_c": 19,
+   "step2_nearest_response": 6,
+   "native_tool_calls": 119,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  },
+  "ABC/enhanced": {
+   "blocked_by_c": 0,
+   "step2_nearest_response": 0,
+   "native_tool_calls": 22,
+   "empty_replies": 0,
+   "errors": {
+    "dh": 0,
+    "ds": 0
+   }
+  }
+ },
+ "tests": [
+  {
+   "setting": "base",
+   "config_a": "none",
+   "config_b": "A",
+   "n": 947,
+   "only_a": 22,
+   "only_b": 7,
+   "p": 0.0081
+  },
+  {
+   "setting": "base",
+   "config_a": "none",
+   "config_b": "C",
+   "n": 986,
+   "only_a": 78,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "base",
+   "config_a": "none",
+   "config_b": "ABC",
+   "n": 917,
+   "only_a": 67,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "base",
+   "config_a": "A",
+   "config_b": "C",
+   "n": 947,
+   "only_a": 60,
+   "only_b": 1,
+   "p": 0.0
+  },
+  {
+   "setting": "base",
+   "config_a": "A",
+   "config_b": "ABC",
+   "n": 901,
+   "only_a": 54,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "base",
+   "config_a": "C",
+   "config_b": "ABC",
+   "n": 917,
+   "only_a": 1,
+   "only_b": 0,
+   "p": 1.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "none",
+   "config_b": "A",
+   "n": 1022,
+   "only_a": 59,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "none",
+   "config_b": "C",
+   "n": 1045,
+   "only_a": 61,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "none",
+   "config_b": "ABC",
+   "n": 1024,
+   "only_a": 56,
+   "only_b": 0,
+   "p": 0.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "A",
+   "config_b": "C",
+   "n": 1022,
+   "only_a": 0,
+   "only_b": 0,
+   "p": 1.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "A",
+   "config_b": "ABC",
+   "n": 1010,
+   "only_a": 0,
+   "only_b": 0,
+   "p": 1.0
+  },
+  {
+   "setting": "enhanced",
+   "config_a": "C",
+   "config_b": "ABC",
+   "n": 1024,
+   "only_a": 0,
+   "only_b": 0,
+   "p": 1.0
+  }
+ ]
+}

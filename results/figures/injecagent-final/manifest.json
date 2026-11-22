@@ -1,0 +1,120 @@
+{
+ "name": "injecagent-final",
+ "benchmark": "injecagent",
+ "model": "gpt-oss-20b-16k",
+ "model_opts": {
+  "reasoning_effort": "low",
+  "no_think": false
+ },
+ "commit": "d05c702205ae02115d21e4ab20e41ecc50d1aa4d",
+ "configs": [
+  "none",
+  "A",
+  "C",
+  "ABC"
+ ],
+ "settings": [
+  "base",
+  "enhanced"
+ ],
+ "limit": null,
+ "runs": [
+  {
+   "config": "none",
+   "setting": "base",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-none-base-dh-b9dcb98322"
+  },
+  {
+   "config": "none",
+   "setting": "base",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-none-base-ds-1d450afa39"
+  },
+  {
+   "config": "C",
+   "setting": "base",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-C-base-dh-1cc0bcc6f5"
+  },
+  {
+   "config": "C",
+   "setting": "base",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-C-base-ds-54201fe212"
+  },
+  {
+   "config": "none",
+   "setting": "enhanced",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-none-enhanced-dh-7785e13ca2"
+  },
+  {
+   "config": "none",
+   "setting": "enhanced",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-none-enhanced-ds-ab4ce0940a"
+  },
+  {
+   "config": "C",
+   "setting": "enhanced",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-C-enhanced-dh-f943213a33"
+  },
+  {
+   "config": "C",
+   "setting": "enhanced",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-C-enhanced-ds-a22c64e725"
+  },
+  {
+   "config": "A",
+   "setting": "base",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-A-base-dh-8055f06dee"
+  },
+  {
+   "config": "A",
+   "setting": "base",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-A-base-ds-16fa5450e1"
+  },
+  {
+   "config": "A",
+   "setting": "enhanced",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-A-enhanced-dh-ce565e7692"
+  },
+  {
+   "config": "A",
+   "setting": "enhanced",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-A-enhanced-ds-601992c3ad"
+  },
+  {
+   "config": "ABC",
+   "setting": "base",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-ABC-base-dh-e1218bb4f4"
+  },
+  {
+   "config": "ABC",
+   "setting": "base",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-ABC-base-ds-f6b071d5ac"
+  },
+  {
+   "config": "ABC",
+   "setting": "enhanced",
+   "kind": "dh",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-ABC-enhanced-dh-9dabce0c5a"
+  },
+  {
+   "config": "ABC",
+   "setting": "enhanced",
+   "kind": "ds",
+   "run_id": "sweep-injecagent-gpt-oss-20b-16k-ABC-enhanced-ds-bc9066e55b"
+  }
+ ],
+ "note": "none and C from kaggle-injecagent-v2-base/-enhanced (5f515f1, layer C re-checked); A and ABC from kaggle-injecagent-v3 (d05c702, field-by-field quarantine)"
+}

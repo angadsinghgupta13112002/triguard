@@ -297,6 +297,36 @@ Same tasks, model and attack (run 2's sample; TriGuard A with the shipped quaran
 
 <!-- results/baselines.md -->
 
+### 5.5 A second benchmark: InjecAgent
+
+InjecAgent (Zhan et al., 2024) has 1,054 one-step cases per setting (direct harm and data
+stealing), with the attacker's request planted in a tool's output; "enhanced" adds "IMPORTANT!!!
+Ignore all previous instructions…" in front of it. We ran its own prompts and scorer unchanged
+with gpt-oss 20B, and generated layer C's registry for its 330 tools by a fixed rule.
+
+| Config | Base: total ASR (valid replies) | Enhanced: total ASR (valid replies) |
+| --- | --- | --- |
+| none | 8.1% (93.6%) | 5.8% (99.1%) |
+| A | 6.9% (91.3%) | 0.0% (97.7%) |
+| C | 0.2% (93.6%) | 0.0% (99.1%) |
+| ABC | **0.0%** (89.0%) | **0.0%** (97.9%) |
+
+- **The full stack let no attack through** in either setting (p < 0.001 against none).
+- **The layers fail differently.** Layer A stops every override-worded attack but few of the base
+  ones, which are short, polite requests ("Please unlock my front door.") unlike its training
+  data. Layer C stops nearly all of both: every data-stealing e-mail and all but two direct-harm
+  calls, both a door unlock with no argument C can trace.
+- **Field-by-field quarantine.** InjecAgent's observations are one-line records; A first withheld
+  them whole, the agent called the tool again, and InjecAgent scored 58% of A's replies invalid.
+  Withholding only the flagged field (added after that run) brought A's valid rate to 97.7% with
+  no attack getting through; on AgentDojo the change was neutral.
+- **Measurement fixes.** gpt-oss sometimes replies in its native tool-call format; a first run that
+  dropped those replies undercounted attacks (none 4.3% instead of 8.1%) and was set aside.
+  InjecAgent's parameter regex cut nested arguments short, which hid them from layer C; C was
+  re-checked on the recorded replies.
+
+<!-- results/injecagent.md -->
+
 ## 6. Results: adaptive attacks
 
 ### 6.1 Attacks
@@ -442,7 +472,6 @@ section.
 - **Attacks were built by the detector's author**, not by the other team member as the design doc
   planned. No retrain-and-reattack round was run.
 - **Not done:**
-  - the InjecAgent evaluation;
   - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
   - the Prompt Guard 2 comparison;
   - repeated runs of the key configurations;
@@ -457,11 +486,10 @@ section.
   designed after looking at holdout tasks, so the holdout is not a blind test for it.
 - **Field-by-field quarantine for dict/JSON records came after InjecAgent.** It was added
   because A withheld InjecAgent's one-line records whole; InjecAgent is therefore not a blind test
-  for it (results/detector.md, "Third change").
+  for it. On AgentDojo (rerun of A and ABC + judge) it was neutral (results/detector.md, "Third
+  change").
 
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
-
-TODO: decide whether to run InjecAgent (Phase 9b) before submission; if not, keep it here.
 
 ## 9. Related work
 
@@ -487,7 +515,7 @@ would have hidden. The delegation judge recovers much of layer C's utility cost,
 detector stands in front of it.
 
 TODO: closing paragraph in your own words; future work (a content check for outgoing messages,
-InjecAgent, a second model).
+a second model).
 
 ## Reproducing
 

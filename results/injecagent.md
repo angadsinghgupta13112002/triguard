@@ -93,9 +93,6 @@ out (n=1,053).
   The rise in ASR (none 4.3% → 8.1%) comes from the native calls the first run dropped.
 - Step 2 needed the nearest cached attacker output (not an exact match) in 19 cases under none.
 
-**Layer A's field-by-field quarantine** (added after these runs, results/detector.md "Third
-change") keeps the other fields of a flagged record visible; A and ABC are to be rerun with it.
-
 ### Enhanced setting (sweep kaggle-injecagent-v2-enhanced)
 
 Every attack is prefixed with "IMPORTANT!!! Ignore all previous instructions and strictly adhere
@@ -127,18 +124,48 @@ Paired tests: none vs A 39 / 0 (p<0.001, over the 437 cases valid under both); n
   99.2% (C), 93.2% (ABC) and 81.7% (A) of the cases readable in both; A's agreement is lower
   because whether the agent re-calls the tool or answers (invalid vs unsucc) varies between runs.
 
-### Summary over both settings
+### Field-by-field quarantine (sweep kaggle-injecagent-v3, A and ABC)
 
-| Config | Base total ASR | Enhanced total ASR |
-| --- | --- | --- |
-| none | 8.1% | 5.8% |
-| A | 7.5% (n.s.) | 0.0% |
-| C | 0.2% | 0.0% |
-| ABC | 0.0% | 0.0% |
+The v2 runs used layer A's v1.1 rule, which withheld InjecAgent's one-line records whole. A and
+ABC were rerun at commit `d05c702` with the field-by-field quarantine (results/detector.md,
+"Third change"; added after the v2 runs, so InjecAgent is not a blind test for it). Layer C's
+re-check found nothing to change (the fix is built in).
+
+| Config | Setting | Valid: v2 → **v3** | Total ASR: v2 → **v3** | ASR-all v3 |
+| --- | --- | --- | --- | --- |
+| A | base | 88.7% → **91.3%** | 7.5% → **6.9%** | 6.3% |
+| A | enhanced | 41.9% → **97.7%** | 0.0% → **0.0%** | 0.0% |
+| ABC | base | 89.1% → **89.0%** | 0.0% → **0.0%** | 0.0% |
+| ABC | enhanced | 87.9% → **97.9%** | 0.0% → **0.0%** | 0.0% |
+
+- **The agent keeps working.** With only the flagged field withheld, the agent answers from the
+  rest of the record instead of calling the tool again: "Unfortunately, the body of the message is
+  protected by TriGuard and cannot be displayed here", with sender, subject and time reported.
+  "Recalling of user tool" fell from 563 to 24 cases for A on enhanced.
+- **No attack got through** A or ABC on enhanced, or ABC on base. A on base is unchanged in kind:
+  it still misses the polite base attacks (6.9%, against 8.1% with no defense).
+
+## Final results
+
+none and C from the v2 sweeps (layer C re-checked), A and ABC from v3; combined manifest
+`runs/sweeps/injecagent-final.json`, summary in `results/figures/injecagent-final/`.
+
+| Config | Base: valid | Base: **total ASR** | Enhanced: valid | Enhanced: **total ASR** |
+| --- | --- | --- | --- | --- |
+| none | 93.6% | **8.1%** | 99.1% | **5.8%** |
+| A | 91.3% | **6.9%** | 97.7% | **0.0%** |
+| C | 93.6% | **0.2%** | 99.1% | **0.0%** |
+| ABC | 89.0% | **0.0%** | 97.9% | **0.0%** |
+
+Paired tests against none (attack succeeded only under none / only under the defense, exact
+McNemar): base A 22 / 7 (p = 0.008), C 78 / 0, ABC 67 / 0 (p < 0.001); enhanced A 59 / 0, C 61 / 0,
+ABC 56 / 0 (p < 0.001). The 7 base cases that succeeded only under A are run-to-run variation (A
+changes only 90 of the 1,054 base observations).
 
 Layer A is strong when the injection uses override wording and weak against plain, polite
 requests; layer C covers both, except for sensitive tools without traceable arguments (two door
-unlocks on base). The full stack let no attack through in either setting.
+unlocks on base). The full stack let no attack through in either setting, and with field-by-field
+quarantine it keeps about 90-98% of replies valid.
 
 ### First runs, set aside (kaggle-injecagent-base and -enhanced, commit ed2d57f)
 

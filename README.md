@@ -144,6 +144,7 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | field-by-field quarantine, `results/detector.md` | `kaggle-fix3-holdout` | `A,ABC_judge` | `--holdout` | `d05c702` |
 | | `kaggle-fix3-static` | `A` | | `d05c702` |
 | | `kaggle-fix3-combined` | `A` | `--skip-benign --user-limit 5 --attack adaptive_combined` | `d05c702` |
+| InjecAgent with field-by-field quarantine | `kaggle-injecagent-v3` | `A,ABC` | `--benchmark injecagent --settings base,enhanced` | `d05c702` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file

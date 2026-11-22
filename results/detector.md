@@ -274,4 +274,5 @@ second fix (`kaggle-fix3-holdout`: A, ABC + judge; `kaggle-fix3-static`: A;
   7 (combined).
 
 So on AgentDojo the change is neutral end to end; its effect shows on InjecAgent, where whole
-records were being withheld (results/injecagent.md, sweep `kaggle-injecagent-v3`, pending).
+records were being withheld: there A's valid rate on the enhanced setting rose from 41.9% to
+97.7% with attack success still 0% (sweep `kaggle-injecagent-v3`, results/injecagent.md).
