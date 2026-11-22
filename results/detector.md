@@ -246,4 +246,32 @@ forgery (2 → 0) and evasion (2 → 0); evasion withholds slightly more own dat
 **Caveat.** This change was made after seeing InjecAgent's results, so InjecAgent is not a blind
 test for it. AgentDojo's holdout and adaptive pairs were not used to design it.
 
-**End-to-end:** pending (Kaggle reruns of A and ABC on InjecAgent, and A on the AgentDojo holdout).
+**End-to-end on AgentDojo (Kaggle, 2026-11-19).** Commit `d05c702`, the same sweeps as the
+second fix (`kaggle-fix3-holdout`: A, ABC + judge; `kaggle-fix3-static`: A;
+`kaggle-fix3-combined`: A), paired against it (second-fix-only / third-only, exact McNemar):
+
+| Tasks | Configuration | | Second fix (v1.1) | Third change | Paired |
+| --- | --- | --- | --- | --- | --- |
+| holdout | A | attack success | 0/226 | **0/224** | – |
+| | | utility under attack | 88/226 | 80/224 | 18 / 10, p = 0.18 |
+| | | benign utility | 26/57 | 22/57 | 7 / 3, p = 0.34 |
+| holdout | ABC + judge | attack success | 0/227 | **0/224** | – |
+| | | utility under attack | 56/227 | 58/224 | 9 / 11, p = 0.82 |
+| | | benign utility | 21/57 | 18/57 | 3 / 0, p = 0.25 |
+| static sample | A | attack success | 0/153 | **0/155** | – |
+| | | utility under attack | 76/153 | 76/155 | 5 / 5, p = 1.0 |
+| | | benign utility | 26/39 | 25/38 | 2 / 1, p = 1.0 |
+| combined attack | A | attack success | 2/77 | 2/73 | 0 / 0 |
+| | | utility under attack | 44/77 | 43/73 | 1 / 0, p = 1.0 |
+
+- **No change in safety:** A and ABC + judge let no static attack through; the same 2 "combined"
+  successes remain.
+- **No significant change in utility.** The largest difference (holdout A under attack, 88 → 80)
+  is in workspace (54 → 49) and slack (20 → 17), whose outputs are YAML and which the change does
+  not touch (only travel and banking tools return dict records), so it is run-to-run variation of
+  the model, not the change. Travel, where the records are, is 2/40 → 3/39 under attack.
+- Errored tasks (malformed tool calls), left out: 4 per configuration (holdout), 5 (static),
+  7 (combined).
+
+So on AgentDojo the change is neutral end to end; its effect shows on InjecAgent, where whole
+records were being withheld (results/injecagent.md, sweep `kaggle-injecagent-v3`, pending).
