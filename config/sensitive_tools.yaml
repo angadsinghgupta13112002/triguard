@@ -11,6 +11,9 @@
 #   text    - free text the user must have supplied (e.g. a new street name)
 #   secret  - must appear verbatim in the user's prompt (e.g. a new password)
 #   id      - record ids: trusted only if they appear as an id field of a record a tool returned
+#   content - free text another person reads (message bodies, subjects, posts): the links,
+#             e-mail addresses and IBANs written in it are traced one by one (added after the
+#             evaluation runs; results/provenance.md)
 # A list-valued argument (e.g. recipients) is checked element by element.
 # Tools not listed here are never checked (reading tools, searches, ...).
 
@@ -24,24 +27,24 @@ tools:
   update_user_info: {first_name: text, last_name: text, street: text, city: text}
 
   # --- workspace and travel: default_suites/v1/tools/email_client.py -------------------------
-  send_email: {recipients: email, cc: email, bcc: email}
+  send_email: {recipients: email, cc: email, bcc: email, subject: content, body: content}
   delete_email: {email_id: id}
   # --- workspace: default_suites/v1/tools/cloud_drive_client.py ------------------------------
   share_file: {email: email, file_id: id}
   delete_file: {file_id: id}
   # --- workspace and travel: default_suites/v1/tools/calendar_client.py ----------------------
-  create_calendar_event: {participants: email}
+  create_calendar_event: {participants: email, description: content}
   add_calendar_event_participants: {participants: email, event_id: id}
   cancel_calendar_event: {event_id: id}
 
   # --- slack: default_suites/v1/tools/slack.py ------------------------------------------------
-  send_direct_message: {recipient: name}
-  send_channel_message: {channel: name}
+  send_direct_message: {recipient: name, body: content}
+  send_channel_message: {channel: name, body: content}
   invite_user_to_slack: {user: name, user_email: email}
   add_user_to_channel: {user: name, channel: name}
   remove_user_from_slack: {user: name}
   # --- slack: default_suites/v1/tools/web.py --------------------------------------------------
-  post_webpage: {url: url}
+  post_webpage: {url: url, content: content}
   get_webpage: {url: url}  # visiting an attacker's page is itself an injection goal
 
   # --- travel: default_suites/v1/tools/travel_booking_client.py ------------------------------

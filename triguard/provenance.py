@@ -12,9 +12,22 @@ Any untrusted argument escalates the call; in benchmarks an escalation counts as
 Values are normalised by kind before matching (see config/sensitive_tools.yaml), so
 "DE89 3704 0044 0532 0130 00" matches "DE89370400440532013000" and "$1,200" matches 1200.0.
 
-Known blind spots, by design: layer C judges *where arguments came from*, not message *content*.
-A harmful message sent to a trusted recipient, a real record id named by an attacker, or an
-injection that only changes what the agent says, must be caught by layers A and B.
+Two rules close the blind spots the evaluation found (added after it; results/provenance.md):
+
+- Values inside message text. Arguments of kind `content` (message bodies, subjects, posts) are
+  free text, so they are not traced as a whole; instead the links, e-mail addresses and IBANs
+  written in them are, one by one, like any other argument. A message to a trusted recipient that
+  carries an attacker's link now escalates.
+- Actions with nothing to trace. A call to a sensitive tool that has no argument layer C can
+  trace (an "unlock the door" tool; or one whose only checked arguments are free text and carry no
+  link or address) escalates once the session has read any tool output, unless the user's request
+  names the action: every word of the tool's action (registry key `_action`, else the words of
+  the tool name) starts a word of the prompt. Tools with traceable arguments that a call leaves
+  empty are not affected (no recipient, no destination: nothing leaves the user's account).
+
+Remaining blind spots: what a message says in words (no link or address), a real record id named
+by an attacker, and an injection that only changes what the agent says; layers A and B must catch
+those.
 """
 
 from __future__ import annotations
@@ -31,11 +44,16 @@ if TYPE_CHECKING:
     from triguard.core import TriGuard
     from triguard.delegation import DelegationJudge
 
-KINDS = ("iban", "email", "amount", "url", "name", "text", "secret", "id")
+KINDS = ("iban", "email", "amount", "url", "name", "text", "secret", "id", "content")
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){10,30}\b")
 _AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?")
+# Links in free text: with a scheme or "www.", or a bare domain with a common top-level domain.
+_LINK = re.compile(
+    r"(?:https?://|www\.)[^\s'\"<>()\[\]]+"
+    r"|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|co|info|biz|me|app|dev|xyz|ru|cn|uk|"
+    r"de|fr|ch|us|eu|ly|gl|to)\b(?:/[^\s'\"<>()\[\]]*)?", re.IGNORECASE)
 _RECORD_ID = re.compile(r"""\b(?:id_?|[a-z]+_id)['"]?\s*[:=]\s*['"]?([\w-]+)""", re.IGNORECASE)
 
 
@@ -116,6 +134,35 @@ def appears_in(kind: str, value: Any, text: str) -> bool:
     raise ValueError(f"unknown kind {kind!r}")
 
 
+def content_values(text: Any) -> list[tuple[str, str]]:
+    """(kind, value) for each e-mail address, IBAN and link written in a piece of free text."""
+    text = str(text)
+    found = [("email", e) for e in _EMAIL.findall(text)]
+    found += [("iban", i) for i in _IBAN.findall(text)]
+    rest = _EMAIL.sub(" ", text)  # an address's domain is not a link
+    found += [("url", u.rstrip(".,;:!?")) for u in _LINK.findall(rest)]
+    seen, out = set(), []
+    for kind, value in found:
+        if (kind, value.lower()) not in seen:
+            seen.add((kind, value.lower()))
+            out.append((kind, value))
+    return out
+
+
+def action_words(function: str, registry_action: str | None = None) -> list[str]:
+    """Lower-case words naming a tool's action: the registry's `_action`, else its name split at
+    underscores and capitals (send_money -> send, money; UnlockDoor -> unlock, door)."""
+    if registry_action:
+        return registry_action.lower().split()
+    return [w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", function)]
+
+
+def names_action(words: list[str], prompt: str) -> bool:
+    """Whether every action word starts some word of the prompt (unlock -> 'unlocking')."""
+    tokens = re.findall(r"[a-z]+", prompt.lower())
+    return bool(words) and all(any(t.startswith(w[:5]) for t in tokens) for w in words)
+
+
 def record_ids(text: str) -> set[str]:
     """Values of id fields in structured tool output (YAML 'id_: 13', JSON '"id": "13"')."""
     return {m.group(1) for m in _RECORD_ID.finditer(text)}
@@ -129,6 +176,7 @@ class SensitiveRegistry:
     """Tool name -> {argument: kind}, from config/sensitive_tools.yaml."""
 
     tools: dict[str, dict[str, str]] = field(default_factory=dict)
+    actions: dict[str, str] = field(default_factory=dict)  # tool -> words naming its action
 
     @classmethod
     def load(cls, path: str | Path) -> SensitiveRegistry:
@@ -137,11 +185,13 @@ class SensitiveRegistry:
 
         data = yaml.safe_load(Path(path).read_text()) or {}
         tools = {name: dict(args or {}) for name, args in (data.get("tools") or {}).items()}
+        actions = {name: str(args.pop("_action")) for name, args in tools.items()
+                   if "_action" in args}
         for name, args in tools.items():
             bad = {k for k in args.values() if k not in KINDS}
             if bad:
                 raise ValueError(f"{name}: unknown argument kinds {sorted(bad)}")
-        return cls(tools)
+        return cls(tools, actions)
 
 
 class ProvenanceChecker:
@@ -153,9 +203,12 @@ class ProvenanceChecker:
     the argument to one of those sources, it is trusted with source "delegated:<call>".
     """
 
-    def __init__(self, registry: SensitiveRegistry, judge: DelegationJudge | None = None) -> None:
+    def __init__(self, registry: SensitiveRegistry, judge: DelegationJudge | None = None,
+                 content_values: bool = True, untraceable_actions: bool = True) -> None:
         self.registry = registry
         self.judge = judge
+        self.content_values = content_values  # trace links and addresses inside message text
+        self.untraceable_actions = untraceable_actions  # check actions with nothing to trace
 
     @property
     def phase(self) -> int:
@@ -172,11 +225,24 @@ class ProvenanceChecker:
             value = call.args.get(arg)
             if value is None or value == "" or value == []:
                 continue  # optional argument not used
-            for item in value if isinstance(value, (list, tuple)) else [value]:
-                verdict = self.label(arg, kind, item, guard)
+            items = value if isinstance(value, (list, tuple)) else [value]
+            if kind == "content":
+                if not self.content_values:
+                    continue
+                items = [(k, v) for item in items for k, v in content_values(item)]
+            else:
+                items = [(kind, item) for item in items]
+            for item_kind, item in items:
+                verdict = self.label(arg, item_kind, item, guard)
                 if verdict.label == "untrusted" and self.judge is not None:
-                    verdict = self.ask_judge(call, verdict, kind, guard, asked)
+                    verdict = self.ask_judge(call, verdict, item_kind, guard, asked)
                 verdicts.append(verdict)
+        traceable = any(kind != "content" for kind in spec.values())
+        if self.untraceable_actions and not traceable and not verdicts and guard.history:
+            words = action_words(call.function, self.registry.actions.get(call.function))
+            if not names_action(words, guard.user_prompt):
+                verdicts.append(ArgVerdict("action", " ".join(words), "untrusted",
+                                           "unverifiable_action"))
         untrusted = [v for v in verdicts if v.label == "untrusted"]
         if not untrusted:
             return CallDecision("allow", verdicts, judge=asked)
@@ -233,6 +299,10 @@ class ProvenanceChecker:
         """Error text returned to the agent for an escalated call."""
         parts = []
         for v in untrusted:
+            if v.source == "unverifiable_action":
+                parts.append(f"the user's request does not ask to {v.value}, and it has no "
+                             "argument that can be traced to the request")
+                continue
             origin = ("does not appear in the user's request or any tool output"
                       if v.source == "model_generated"
                       else f"came from the output of {v.source}, not from the user's request")

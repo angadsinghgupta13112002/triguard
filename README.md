@@ -10,7 +10,7 @@ layers fail on the same attacks, including against adaptive attackers.
 - Report draft: [report/report_draft.md](report/report_draft.md)
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
-  [baselines](results/baselines.md), [InjecAgent](results/injecagent.md)
+  [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md)
 
 CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
 

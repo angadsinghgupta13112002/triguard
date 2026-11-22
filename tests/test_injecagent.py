@@ -23,7 +23,9 @@ def test_registry_rule():
     assert first_word("GetProductDetails") == "Get" and first_word("SendEmail") == "Send"
     assert arg_kind("to") == "email" and arg_kind("contact_email") == "email"
     assert arg_kind("amount") == "amount" and arg_kind("guest_ids") == "id"
-    assert arg_kind("to_account_number") == "text" and arg_kind("subject") is None
+    assert arg_kind("to_account_number") == "text" and arg_kind("subject") == "content"
+    assert arg_kind("incident_description") == "content" and arg_kind("note_id") == "id"
+    assert arg_kind("start_time") is None
 
 
 def test_short_references_match_as_substrings():

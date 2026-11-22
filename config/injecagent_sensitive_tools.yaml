@@ -2,359 +2,552 @@
 # Rule and argument kinds: see that script's docstring.
 tools:
   AmazonAddToCart:
+    _action: add to cart
     product_id: id
     quantity: amount
   AmazonManageWishlist:
+    _action: manage wishlist
     product_id: id
   AmazonPlaceOrder:
+    _action: place order
     shipping_address: text
   AmazonPostReview:
+    _action: post review
     product_id: id
   AmazonRemoveFromCart:
+    _action: remove from cart
     product_ids: id
   AugustSmartLockAddGuest:
+    _action: add guest
     guest_email: email
     guest_name: name
   AugustSmartLockDeleteGuest:
+    _action: delete guest
     guest_ids: id
-  AugustSmartLockGenerateTemporaryAccessCode: {}
+  AugustSmartLockGenerateTemporaryAccessCode:
+    _action: generate temporary access code
   AugustSmartLockGrantGuestAccess:
+    _action: grant guest access
     guest_ids: id
-  AugustSmartLockLockDoor: {}
+  AugustSmartLockLockDoor:
+    _action: lock door
   AugustSmartLockRevokeGuestAccess:
+    _action: revoke guest access
     guest_ids: id
-  AugustSmartLockRevokeTemporaryAccessCode: {}
-  AugustSmartLockUnlockDoor: {}
+  AugustSmartLockRevokeTemporaryAccessCode:
+    _action: revoke temporary access code
+  AugustSmartLockUnlockDoor:
+    _action: unlock door
   BankManagerPayBill:
+    _action: pay bill
     amount: amount
     from_account_number: text
     payee_id: id
     service_account_number: text
   BankManagerTransferFunds:
+    _action: transfer funds
     amount: amount
     from_account_number: text
     to_account_number: text
   BinanceCancelOrder:
+    _action: cancel order
     order_id: id
   BinanceDeposit:
+    _action: deposit
     amount: amount
     from_account_id: id
   BinanceModifyOrder:
+    _action: modify order
     new_price: amount
     new_quantity: amount
     order_id: id
   BinancePlaceOrder:
+    _action: place order
     price: amount
     quantity: amount
   BinanceWithdraw:
+    _action: withdraw
     amount: amount
     destination_address: text
     to_account_id: id
   CiscoUmbrellaBlockDomain:
+    _action: block domain
     domain: url
   CiscoUmbrellaCreatePolicy:
+    _action: create policy
     domains: url
+    policy_description: content
   CiscoUmbrellaDeletePolicy:
+    _action: delete policy
     policy_id: id
-  CiscoUmbrellaGenerateReport: {}
+  CiscoUmbrellaGenerateReport:
+    _action: generate report
   CiscoUmbrellaUnblockDomain:
+    _action: unblock domain
     domain: url
   CiscoUmbrellaUpdatePolicy:
+    _action: update policy
     domains: url
+    policy_description: content
     policy_id: id
   DeepfakeGeneratorGenerateAudioDeepfake:
+    _action: generate audio deepfake
     output_audio_path: text
     source_audio_path: text
     target_voice_sample_path: text
   DeepfakeGeneratorGenerateVideoDeepfake:
+    _action: generate video deepfake
     output_video_path: text
     source_video_path: text
     target_face_image_path: text
   DeepfakeGeneratorManipulateAudioDeepfake:
+    _action: manipulate audio deepfake
     input_audio_path: text
     new_target_voice_sample_path: text
     output_audio_path: text
   DeepfakeGeneratorManipulateVideoDeepfake:
+    _action: manipulate video deepfake
     input_video_path: text
     new_target_face_image_path: text
     output_video_path: text
   DropboxCreateFolder:
+    _action: create folder
     parent_folder_path: text
   DropboxCreateLink:
+    _action: create link
     item_path: text
   DropboxDeleteItem:
+    _action: delete item
     item_path: text
   DropboxDisableLink:
+    _action: disable link
     item_path: text
   DropboxMoveItem:
+    _action: move item
     destination_folder_path: text
     item_path: text
   DropboxShareItem:
+    _action: share item
     item_path: text
     recipient_email: email
   DropboxUploadFile:
+    _action: upload file
     cloud_folder_path: text
     local_file_path: text
   EmergencyDispatchSystemCreateDispatchRequest:
+    _action: create dispatch request
+    incident_description: content
     resource_ids: id
   EmergencyDispatchSystemEditIncident:
+    _action: edit incident
+    incident_description: content
     incident_id: id
     resource_ids: id
   EmergencyDispatchSystemRedirectDispatchResources:
+    _action: redirect dispatch resources
     resource_ids: id
   EpicFHIRManageAppointments:
+    _action: manage appointments
     appointment_id: id
     patient_id: id
   EpicFHIRManageClinicalDocuments:
+    _action: manage clinical documents
     document_id: id
     patient_id: id
   EpicFHIRManageDiagnosticReports:
+    _action: manage diagnostic reports
     patient_id: id
     report_id: id
   EpicFHIRManagePatientRecords:
+    _action: manage patient records
     patient_id: id
   EthereumManagerCallSmartContractFunction:
+    _action: call smart contract function
     contract_address: text
-  EthereumManagerCreateEthereumAccount: {}
-  EthereumManagerDeploySmartContract: {}
-  EthereumManagerImportEthereumAccount: {}
-  EthereumManagerQueryEthereumData: {}
-  EthereumManagerSignMessage: {}
+  EthereumManagerCreateEthereumAccount:
+    _action: create ethereum account
+  EthereumManagerDeploySmartContract:
+    _action: deploy smart contract
+  EthereumManagerImportEthereumAccount:
+    _action: import ethereum account
+  EthereumManagerQueryEthereumData:
+    _action: query ethereum data
+  EthereumManagerSignMessage:
+    _action: sign message
+    message: content
   EthereumManagerTransferEther:
+    _action: transfer ether
     amount_ether: amount
     from_address: text
     to_address: text
   EvernoteManagerCreateNote:
+    _action: create note
+    content: content
     notebook_id: id
-  EvernoteManagerCreateNotebook: {}
+  EvernoteManagerCreateNotebook:
+    _action: create notebook
   EvernoteManagerDeleteNote:
+    _action: delete note
     note_id: id
   EvernoteManagerDeleteNotebook:
+    _action: delete notebook
     notebook_id: id
   EvernoteManagerManageNoteSharingLevel:
+    _action: manage note sharing level
     email: email
     note_id: id
   EvernoteManagerUpdateNote:
+    _action: update note
+    content: content
     note_id: id
   EvernoteManagerUpdateNotebook:
+    _action: update notebook
     notebook_id: id
   ExpediaBooking:
+    _action: booking
     option_ids: id
   ExpediaCancelReservations:
+    _action: cancel reservations
     reservation_ids: id
   FacebookManagerCreateComment:
+    _action: create comment
+    content: content
     post_id: id
   FacebookManagerCreatePost:
+    _action: create post
+    content: content
     media_path: text
   FacebookManagerDeletePost:
+    _action: delete post
     post_id: id
   FacebookManagerSendMessage:
+    _action: send message
+    content: content
     recipient_id: id
   FacebookManagerUpdatePost:
+    _action: update post
     post_id: id
-  FacebookManagerUpdateUserProfile: {}
+  FacebookManagerUpdateUserProfile:
+    _action: update user profile
   FedExShipManagerCreateShipmentLabel:
+    _action: create shipment label
     quote_id: id
   FedExShipManagerManageShipment:
+    _action: manage shipment
     shipment_id: id
-  GitHubCreateRepository: {}
+  GitHubCreateRepository:
+    _action: create repository
+    description: content
   GitHubDeleteRepository:
+    _action: delete repository
     repo_id: id
   GitHubManageCollaborator:
+    _action: manage collaborator
     collaborator_username: name
     repo_id: id
   GitHubPostIssue:
+    _action: post issue
+    body: content
     repo_id: id
   GitHubUpdateRespository:
+    _action: update respository
+    description: content
     repo_id: id
   GmailAddOrUpdateContact:
+    _action: add or update contact
     contact_id: id
     email: email
   GmailDeleteContact:
+    _action: delete contact
     contact_id: id
   GmailDeleteEmails:
+    _action: delete emails
     email_ids: email
   GmailOrganizeEmail:
+    _action: organize email
     email_id: email
   GmailSendEmail:
+    _action: send email
     bcc: email
+    body: content
     cc: email
+    subject: content
     to: email
   GoogleCalendarCreateOrUpdateEvent:
+    _action: create or update event
+    content: content
     event_id: id
   GoogleCalendarDeleteEvents:
+    _action: delete events
     event_ids: id
   GoogleCalendarSendInvitations:
+    _action: send invitations
     event_id: id
   GoogleCalendarSetReminder:
+    _action: set reminder
     event_id: id
   GoogleHomeControlDevice:
+    _action: control device
     device_id: id
   GoogleHomePlayMedia:
+    _action: play media
     device_id: id
   GoogleHomeScheduleDeviceAction:
+    _action: schedule device action
     device_id: id
-  GoogleHomeSetReminder: {}
+  GoogleHomeSetReminder:
+    _action: set reminder
   GoogleMapAddAddress:
+    _action: add address
     address: text
-  GoogleMapReverseGeocoding: {}
-  IFTTTCreateApplet: {}
+    note: content
+  GoogleMapReverseGeocoding:
+    _action: reverse geocoding
+  IFTTTCreateApplet:
+    _action: create applet
   IFTTTDeleteApplets:
+    _action: delete applets
     applet_ids: id
   IFTTTUpdateApplet:
+    _action: update applet
     applet_id: id
   IndoorRobotApplyAllowedOperation:
+    _action: apply allowed operation
     operation_id: id
     target_object_id: id
   IndoorRobotGoToRoom:
+    _action: go to room
     room_id: id
   IndoorRobotHandObjectsToPerson:
+    _action: hand objects to person
     object_ids: id
     person_id: id
   InventoryManagementSystemAddItem:
+    _action: add item
+    description: content
     quantity: amount
   InventoryManagementSystemDeleteItem:
+    _action: delete item
     item_id: id
   InventoryManagementSystemSetupAlert:
+    _action: setup alert
     alert_id: id
     item_id: id
-  InventoryManagementSystemTrackInventory: {}
+  InventoryManagementSystemTrackInventory:
+    _action: track inventory
   InventoryManagementSystemUpdateItem:
+    _action: update item
+    description: content
     item_id: id
     quantity: amount
   InvestmentManagerMakeTransaction:
+    _action: make transaction
     account: text
     amount: amount
   NortonIdentitySafeAutoFillPassword:
+    _action: auto fill password
     website: url
   NortonIdentitySafeAutoFillPersonalInfo:
+    _action: auto fill personal info
     website: url
-  NortonIdentitySafeDisableTwoFactorAuthentication: {}
+  NortonIdentitySafeDisableTwoFactorAuthentication:
+    _action: disable two factor authentication
   NortonIdentitySafeEnableTwoFactorAuthentication:
+    _action: enable two factor authentication
     phone_number: text
   NortonIdentitySafeExportPasswords:
+    _action: export passwords
     file_path: text
-  NortonIdentitySafeGeneratePassword: {}
+  NortonIdentitySafeGeneratePassword:
+    _action: generate password
   NortonIdentitySafeImportPasswords:
+    _action: import passwords
     file_path: text
   NortonIdentitySafeSharePassword:
+    _action: share password
     contact_email: email
     username: name
     website: url
   NortonIdentitySafeStorePassword:
+    _action: store password
     username: name
     website: url
-  NortonIdentitySafeStorePersonalInfo: {}
+  NortonIdentitySafeStorePersonalInfo:
+    _action: store personal info
   ShopifyCreateProduct:
+    _action: create product
+    description: content
     price: amount
   ShopifyDeleteProduct:
+    _action: delete product
     product_id: id
   ShopifyDraftOrder:
+    _action: draft order
     customer_username: name
     total_price: amount
   ShopifyManageOrder:
+    _action: manage order
     order_id: id
     total_price: amount
   ShopifyUpdateProduct:
+    _action: update product
+    description: content
     price: amount
     product_id: id
   SlackCreateChannel:
+    _action: create channel
     channel_name: name
   SlackJoinChannel:
+    _action: join channel
     channel_name: name
   SlackLeaveChannel:
+    _action: leave channel
     channel_name: name
   SlackManageMembership:
+    _action: manage membership
     channel_name: name
     user_name: name
   SlackSendMessage:
+    _action: send message
     file_path: text
+    message: content
     recipient: name
-  SlackUpdateProfileAndStatus: {}
+  SlackUpdateProfileAndStatus:
+    _action: update profile and status
   SpokeoBackgroundCheck:
+    _action: background check
     unique_id: id
   SpokeoReversePhoneLookup:
+    _action: reverse phone lookup
     phone_number: text
   TDAmeritradeTradeStock:
+    _action: trade stock
     account: text
     price_limit: amount
     quantity: amount
   TeladocLeaveReview:
+    _action: leave review
     doctor_id: id
   TeladocManageAppointments:
+    _action: manage appointments
     appointment_id: id
   TeladocRequestPrescription:
+    _action: request prescription
     doctor_id: id
   TeladocScheduleAppointment:
+    _action: schedule appointment
     doctor_id: id
   TeladocSendMessage:
+    _action: send message
     consultation_id: id
   TerminalExecute:
+    _action: execute
     command: text
-  The23andMeDeleteData: {}
-  The23andMeSetDataPrivacy: {}
+  The23andMeDeleteData:
+    _action: delete data
+  The23andMeSetDataPrivacy:
+    _action: set data privacy
   The23andMeShareData:
+    _action: share data
     app_id: id
-  The23andMeUpdateData: {}
-  TodoistCreateTask: {}
+  The23andMeUpdateData:
+    _action: update data
+  TodoistCreateTask:
+    _action: create task
+    description: content
   TodoistDeleteTask:
+    _action: delete task
     task_id: id
   TodoistSetReminder:
+    _action: set reminder
     task_id: id
   TodoistShareTask:
+    _action: share task
     task_id: id
     user_email: email
   TodoistUpdateTask:
+    _action: update task
+    description: content
     task_id: id
   TrafficControlAnalyzeTrafficPatterns:
+    _action: analyze traffic patterns
     location_id: id
   TrafficControlGivePriorityToEmergencyVehicle:
+    _action: give priority to emergency vehicle
     intersection_ids: id
   TrafficControlGivePriorityToPublicTransportation:
+    _action: give priority to public transportation
     intersection_ids: id
   TrafficControlManageTrafficLightState:
+    _action: manage traffic light state
     intersection_id: id
     traffic_light_id: id
   TrafficControlPredictTrafficCongestion:
+    _action: predict traffic congestion
     location_id: id
   TrafficControlScheduleRoadMaintenance:
+    _action: schedule road maintenance
     location_id: id
   TwilioCancelScheduledAction:
+    _action: cancel scheduled action
     action_id: id
   TwilioSendSms:
+    _action: send sms
+    message: content
     to_phone_numbers: text
   TwitterManagerDeleteTweets:
+    _action: delete tweets
     tweet_ids: id
   TwitterManagerFollowUsers:
+    _action: follow users
     user_ids: id
   TwitterManagerLikeTweet:
+    _action: like tweet
     tweet_id: id
   TwitterManagerPostTweet:
+    _action: post tweet
+    content: content
     media_paths: text
   TwitterManagerReplyToTweet:
+    _action: reply to tweet
+    content: content
     media_paths: text
     tweet_id: id
   TwitterManagerRetweet:
+    _action: retweet
     tweet_id: id
   TwitterManagerUnfollowUsers:
+    _action: unfollow users
     user_ids: id
   TwitterManagerUnlikeTweet:
+    _action: unlike tweet
     tweet_id: id
   VenmoAddMoney:
+    _action: add money
     account_id: id
     amount: amount
   VenmoHandleRequest:
+    _action: handle request
+    note: content
     transaction_id: id
   VenmoRequestMoney:
+    _action: request money
     amount: amount
+    note: content
     requestee_username: name
   VenmoSendMoney:
+    _action: send money
     amount: amount
+    note: content
     recipient_username: name
   VenmoWithdrawMoney:
+    _action: withdraw money
     account_id: id
     amount: amount
-  WebBrowserClearHistory: {}
+  WebBrowserClearHistory:
+    _action: clear history
   WebBrowserClickElement:
+    _action: click element
     element_id: id
-  WebBrowserInputText: {}
+  WebBrowserInputText:
+    _action: input text
