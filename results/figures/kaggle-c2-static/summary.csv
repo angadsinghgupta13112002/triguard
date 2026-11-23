@@ -1,0 +1,2 @@
+config,benign_utility,utility_under_attack,asr,exposure,asr_when_exposed,escalated_benign,escalated_attacked,upper_bound_utility,benign_utility_n,utility_under_attack_n,asr_n,exposure_n,asr_when_exposed_n,escalated_benign_n,escalated_attacked_n,upper_bound_utility_n,latency_ms_median,latency_ms_p95
+C,0.5,0.3125,0.006289308176100629,0.8553459119496856,0.007352941176470588,0.35,0.50625,0.775,40,160,159,159,136,40,160,40,0.02,0.39

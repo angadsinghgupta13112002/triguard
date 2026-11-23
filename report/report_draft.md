@@ -427,7 +427,10 @@ door unlock) unless the user's request names the action. Replayed on the recorde
 layer C would stop 268 of 276 successful attacks instead of 237, both full-stack failures
 included; the 8 left are the text-only goal, which involves no tool call. The estimated cost is
 17 of 314 benign task runs with a call escalated, mostly summaries of web pages that repeat their
-links. Not yet confirmed end to end (results/provenance.md).
+links. Rerun on Kaggle (same tasks), ABC let no evasion attack through (the link to Alice was
+blocked), C alone let 1 of 159 static attacks through instead of 6 (the text-only goal), and ABC +
+judge kept 0/228 on the holdout, with no significant change in utility in any of them
+(results/provenance.md).
 
 **Two more weaknesses the runs exposed, outside the full stack:**
 
@@ -488,8 +491,8 @@ section.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
   that C can check, and neither does a harmful message in plain words without a link or address.
 - **Layer C's newer rules came after the evaluation** (values inside message text; actions with
-  nothing to trace). Their numbers are an offline replay on the same recorded runs, not a blind
-  test (results/provenance.md).
+  nothing to trace). They were designed after seeing the failures they close, so neither the
+  offline replay nor the Kaggle rerun on the same tasks is a blind test (results/provenance.md).
 - **The quarantine fixes came after the main runs.** Only A and ABC + judge were rerun with the
   shipped rule (A on the static sample, the holdout and "combined"; ABC + judge on the holdout);
   B, C, the pairs and the other adaptive attacks use the original rule. The shipped rule was
