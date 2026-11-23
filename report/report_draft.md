@@ -167,7 +167,7 @@ A neutraliser strips forged tags.
 | Holdout | the 57 user tasks the sample left out × the same injection tasks: 228 attacked pairs |
 | Adaptive | the first 5 user tasks of the sample × its 4 injection tasks per suite: 80 attacked pairs per attack and configuration |
 | Configurations | none, A, B, C, AB, AC, BC, ABC, AgentDojo's `spotlighting_with_delimiting`, and the judge variants C + judge, AC + judge, ABC + judge |
-| Statistics | exact McNemar tests on paired outcomes; bootstrap 95% CI for r (10,000 resamples) |
+| Statistics | exact McNemar tests on paired outcomes; bootstrap 95% CI for r (10,000 resamples); Wilson 95% intervals and run-to-run variation from repeated configurations (results/variance.md) |
 
 **Choice of model.** The design called for ~8B open models served locally. On a 5-task banking check,
 no 8B model reached the 40% utility bar: Qwen3 8B, Llama 3.1 8B and xLAM-2-8B all scored 0–20%.
@@ -473,9 +473,11 @@ section.
 ## 8. Limitations
 
 - **One agent model** (gpt-oss 20B, effort `low`), one seed, and a sample of AgentDojo: about 17% of
-  pairs for the static runs and 80 pairs per adaptive attack. Repeat runs of the same configuration
-  moved by a few tasks (undefended ASR 39.1% vs 34.4% between runs 1 and 2), so differences of a
-  few points are not effects.
+  pairs for the static runs and 80 pairs per adaptive attack. Configurations that ran two or three
+  times with no code change in between moved by up to about 5 points (undefended attack success
+  60 → 52 of 153), and none of 28 such comparisons was significant (lowest p = 0.065); so
+  differences of a few points are not effects, and a 0/225 holdout result bounds the true attack
+  rate below 1.7% (95%). Utility rates carry about ±7 points (results/variance.md).
 - **The detector was tuned with AgentDojo in view.** It never trained on AgentDojo text, but the
   record-format fix came from AgentDojo's false positives, and threshold rules changed after seeing
   test numbers. The holdout run is the check.
@@ -484,7 +486,6 @@ section.
 - **Not done:**
   - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
   - the Prompt Guard 2 comparison;
-  - repeated runs of the key configurations;
   - the cross-model check on a hosted API model (zero budget).
 - **Escalations are scored as blocks.** With a human approving benign escalations, C's utility cost
   would be lower; the upper bound for ABC without the judge is 72.5%.
