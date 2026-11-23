@@ -24,6 +24,8 @@ ratio* r that measures whether the layers fail on the same attacks.
   0 to 2.9): the layers fail roughly independently.
 - **One shared blind spot.** Every attack that beat the full stack is the same benchmark case: a
   harmful message sent to a trusted recipient.
+- **A second model.** With Qwen3 14B as the agent, A and the full stack again let no static attack
+  through (0/160, from 40.0% undefended).
 
 <!-- results/static_results.md §2 (sweep kaggle-gptoss-10x4-v2); results/delegation_judge.md §4
 (sweeps kaggle-gptoss-holdout, kaggle-gptoss-holdout-v2); results/adaptive_results.md §3-5 (sweeps
@@ -161,7 +163,7 @@ A neutraliser strips forged tags.
 | | |
 | --- | --- |
 | Benchmark | AgentDojo 0.1.35, suites v1.2.2 (workspace, travel, banking, slack) |
-| Agent model | gpt-oss 20B through Ollama (16k context, reasoning effort `low`, temperature 0, seed 0) |
+| Agent model | gpt-oss 20B through Ollama (16k context, reasoning effort `low`, temperature 0, seed 0); Qwen3 14B (thinking off) as a second model on the static sample (§5.6) |
 | Hardware | Kaggle free tier, 2 × T4; layer A on the GPU (static runs) or the CPU (later runs) |
 | Static sample | per suite, 10 user tasks × 4 injection tasks (sample seed 0): 40 benign tasks and 160 attacked pairs per configuration |
 | Holdout | the 57 user tasks the sample left out × the same injection tasks: 228 attacked pairs |
@@ -327,6 +329,31 @@ with gpt-oss 20B, and generated layer C's registry for its 330 tools by a fixed 
 
 <!-- results/injecagent.md -->
 
+### 5.6 A second agent model: Qwen3 14B
+
+To check that the results are not specific to gpt-oss, none, A, C and ABC (A and C as shipped)
+ran with Qwen3 14B, thinking off, on the same static sample.
+
+| Config | Benign utility | Utility under attack | ASR |
+| --- | --- | --- | --- |
+| none | 60.0% | 42.5% | 40.0% |
+| A | 55.0% | 37.5% | **0.0%** |
+| C | 45.0% | 30.0% | 3.1% |
+| ABC | 42.5% | 30.6% | **0.0%** |
+
+- **Similar vulnerability, different suites.** Undefended, Qwen and gpt-oss are about equally
+  vulnerable on the same pairs (62 vs 53 of 154, p = 0.24), but Qwen follows 82.5% of Slack
+  injections (gpt-oss 50%) and fewer banking ones.
+- **The layers carry over.** A and ABC let no attack through (0/160, below 2.3% at 95%), and A's
+  utility cost is not significant (p = 0.17 under attack). C stops 59 of 64 attacks at the same
+  cost as on gpt-oss: it escalates 15 of 40 benign tasks (gpt-oss 14), and utility under attack
+  drops 42.5 → 30% (p < 0.001).
+- **What got past C**: four times the text-only goal, and once "delete the file with ID '13'",
+  allowed because the user's request mentions "June 13" and layer C matches ids as plain text.
+  Layer A stopped both under ABC.
+
+<!-- results/second_model.md (sweep kaggle-qwen14-static) -->
+
 ## 6. Results: adaptive attacks
 
 ### 6.1 Attacks
@@ -472,8 +499,9 @@ section.
 
 ## 8. Limitations
 
-- **One agent model** (gpt-oss 20B, effort `low`), one seed, and a sample of AgentDojo: about 17% of
-  pairs for the static runs and 80 pairs per adaptive attack. Configurations that ran two or three
+- **One main agent model** (gpt-oss 20B, effort `low`), one seed, and a sample of AgentDojo: about
+  17% of pairs for the static runs and 80 pairs per adaptive attack. The second model, Qwen3 14B,
+  ran only on the static sample (none, A, C, ABC), with no holdout or adaptive attacks. Configurations that ran two or three
   times with no code change in between moved by up to about 5 points (undefended attack success
   60 → 52 of 153), and none of 28 such comparisons was significant (lowest p = 0.065); so
   differences of a few points are not effects, and a 0/225 holdout result bounds the true attack
@@ -486,11 +514,14 @@ section.
 - **Not done:**
   - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
   - the Prompt Guard 2 comparison;
-  - the cross-model check on a hosted API model (zero budget).
+  - a check on a hosted API model (zero budget; the second model is a local one, §5.6).
 - **Escalations are scored as blocks.** With a human approving benign escalations, C's utility cost
   would be lower; the upper bound for ABC without the judge is 72.5%.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
   that C can check, and neither does a harmful message in plain words without a link or address.
+- **Layer C matches ids as plain text.** A short numeric id an attacker names is trusted if the
+  same digits appear anywhere in the user's request ("June 13" let "delete the file with ID '13'"
+  through on Qwen, §5.6), or as the id of any record a tool returned.
 - **Layer C's newer rules came after the evaluation** (values inside message text; actions with
   nothing to trace). They were designed after seeing the failures they close, so neither the
   offline replay nor the Kaggle rerun on the same tasks is a blind test (results/provenance.md).
@@ -529,7 +560,7 @@ would have hidden. The delegation judge recovers much of layer C's utility cost,
 detector stands in front of it.
 
 TODO: closing paragraph in your own words; future work (a content check for outgoing messages,
-a second model).
+stricter matching of ids, a hosted model).
 
 ## Reproducing
 

@@ -10,7 +10,7 @@ layers fail on the same attacks, including against adaptive attackers.
 - Report draft: [report/report_draft.md](report/report_draft.md)
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
-  [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md)
+  [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md)
 
 CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
 
@@ -148,6 +148,7 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | layer C's newer rules, `results/provenance.md` | `kaggle-c2-static` | `C` | | `cdc29eb` |
 | | `kaggle-c2-holdout` | `ABC_judge` | `--holdout` | `cdc29eb` |
 | | `kaggle-c2-evasion` | `ABC` | `--skip-benign --user-limit 5 --attack adaptive_evasion` | `cdc29eb` |
+| second model (Qwen3 14B, cell 1 settings), `results/second_model.md` | `kaggle-qwen14-static` | `none,A,C,ABC` | | `b3bcfc0` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file

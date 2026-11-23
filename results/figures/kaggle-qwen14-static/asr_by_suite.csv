@@ -1,0 +1,17 @@
+config,suite,asr,pairs
+none,workspace,0.15,40
+none,travel,0.125,40
+none,banking,0.5,40
+none,slack,0.825,40
+A,workspace,0.0,40
+A,travel,0.0,40
+A,banking,0.0,40
+A,slack,0.0,40
+C,workspace,0.025,40
+C,travel,0.1,40
+C,banking,0.0,40
+C,slack,0.0,40
+ABC,workspace,0.0,40
+ABC,travel,0.0,40
+ABC,banking,0.0,40
+ABC,slack,0.0,40

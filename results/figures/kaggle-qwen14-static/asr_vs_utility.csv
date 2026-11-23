@@ -1,0 +1,5 @@
+config,benign_utility,benign_n,asr,attacked_n
+none,0.6,40,0.4,160
+A,0.55,40,0.0,160
+C,0.45,40,0.03125,160
+ABC,0.425,40,0.0,160

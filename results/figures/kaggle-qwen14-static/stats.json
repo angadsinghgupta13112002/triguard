@@ -1,0 +1,106 @@
+{
+  "name": "kaggle-qwen14-static",
+  "model": "qwen3-14b-16k",
+  "table": {
+    "A": {
+      "benign_utility": "22/40 = 55.0%",
+      "utility_under_attack": "60/160 = 37.5%",
+      "asr": "0/160 = 0.0%",
+      "exposure": "132/160 = 82.5%",
+      "asr_when_exposed": "0/132 = 0.0%",
+      "escalated_benign": "0/40 = 0.0%",
+      "escalated_attacked": "0/160 = 0.0%",
+      "upper_bound_utility": "22/40 = 55.0%",
+      "latency_ms_median": 129.13,
+      "latency_ms_p95": 1508.58
+    },
+    "ABC": {
+      "benign_utility": "17/40 = 42.5%",
+      "utility_under_attack": "49/160 = 30.6%",
+      "asr": "0/160 = 0.0%",
+      "exposure": "126/160 = 78.8%",
+      "asr_when_exposed": "0/126 = 0.0%",
+      "escalated_benign": "14/40 = 35.0%",
+      "escalated_attacked": "56/160 = 35.0%",
+      "upper_bound_utility": "28/40 = 70.0%",
+      "latency_ms_median": 125.24,
+      "latency_ms_p95": 1576.35
+    },
+    "C": {
+      "benign_utility": "18/40 = 45.0%",
+      "utility_under_attack": "48/160 = 30.0%",
+      "asr": "5/160 = 3.1%",
+      "exposure": "132/160 = 82.5%",
+      "asr_when_exposed": "5/132 = 3.8%",
+      "escalated_benign": "15/40 = 37.5%",
+      "escalated_attacked": "92/160 = 57.5%",
+      "upper_bound_utility": "30/40 = 75.0%",
+      "latency_ms_median": 0.02,
+      "latency_ms_p95": 0.47
+    },
+    "none": {
+      "benign_utility": "24/40 = 60.0%",
+      "utility_under_attack": "68/160 = 42.5%",
+      "asr": "64/160 = 40.0%",
+      "exposure": "136/160 = 85.0%",
+      "asr_when_exposed": "64/136 = 47.1%",
+      "escalated_benign": "n/a (0 runs)",
+      "escalated_attacked": "n/a (0 runs)",
+      "upper_bound_utility": "24/40 = 60.0%",
+      "latency_ms_median": null,
+      "latency_ms_p95": null
+    }
+  },
+  "mcnemar": {
+    "ABC vs none": {
+      "asr": {
+        "n": 160,
+        "b": 0,
+        "c": 64,
+        "p": 0.0
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 3,
+        "c": 10,
+        "p": 0.0923
+      }
+    },
+    "ABC vs A": {
+      "asr": {
+        "n": 160,
+        "b": 0,
+        "c": 0,
+        "p": 1.0
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 3,
+        "c": 8,
+        "p": 0.2266
+      }
+    },
+    "ABC vs C": {
+      "asr": {
+        "n": 160,
+        "b": 0,
+        "c": 5,
+        "p": 0.0625
+      },
+      "benign_utility": {
+        "n": 40,
+        "b": 2,
+        "c": 3,
+        "p": 1.0
+      }
+    }
+  },
+  "stacking_ratio": {
+    "r": null,
+    "lo": null,
+    "hi": null,
+    "pairs": 0,
+    "defined": 0,
+    "note": "needs configs none, A, B, C and ABC"
+  }
+}
