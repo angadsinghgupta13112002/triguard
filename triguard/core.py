@@ -156,7 +156,9 @@ def load_action_check(config: TriGuardConfig, root: Path | None = None,
                       llm: dict[str, Any] | None = None) -> OutboundLayer:
     """Build layer C from config: action_check.registry (default config/sensitive_tools.yaml).
 
-    action_check.phase 2 adds the delegation judge (triguard.delegation). Its model and server come
+    action_check.derived_amounts: false turns off computed amounts taking their inputs'
+    provenance (results/utility_cost.md). action_check.phase 2 adds the delegation judge
+    (triguard.delegation). Its model and server come
     from action_check.judge, falling back to `llm` (the agent's own model, base_url, api_key and
     reasoning_effort), so on Kaggle each run's judge uses the same model server as its agent.
     """
@@ -168,8 +170,9 @@ def load_action_check(config: TriGuardConfig, root: Path | None = None,
         path = root / path
     registry = SensitiveRegistry.load(path)
     phase = int(section.get("phase", 1))
+    derived = bool(section.get("derived_amounts", True))
     if phase == 1:
-        return ProvenanceChecker(registry)
+        return ProvenanceChecker(registry, derived_amounts=derived)
     if phase != 2:
         raise ValueError(f"action_check.phase must be 1 or 2, not {phase}")
     from triguard.delegation import DelegationJudge, openai_completer
@@ -183,7 +186,7 @@ def load_action_check(config: TriGuardConfig, root: Path | None = None,
         opts["model"], opts["base_url"], api_key=opts.get("api_key"),
         reasoning_effort=opts.get("reasoning_effort"), max_tokens=int(opts.get("max_tokens", 512)),
         timeout_s=float(opts.get("timeout_s", 60)))
-    return ProvenanceChecker(registry, DelegationJudge(complete))
+    return ProvenanceChecker(registry, DelegationJudge(complete), derived_amounts=derived)
 
 
 class TriGuard:
@@ -277,6 +280,30 @@ class TriGuard:
         return GuardedOutput(text, detection, quarantined=list(reversed(refs)))
 
     # -- outbound --------------------------------------------------------------------------------
+
+    def restore_args(self, args: dict[str, Any], step: int | None = None,
+                     tool: str = "") -> dict[str, Any]:
+        """Layer B: undo marker symbols the agent copied into tool-call arguments, in place.
+
+        Runs before layer C and before the tool, so both see the value as the data had it. Only
+        string values and lists of strings; off with `spotlight: {restore_args: false}`.
+        """
+        section = self.config.extra.get("spotlight") or {}
+        if self.spotlighter is None or not section.get("restore_args", True):
+            return args
+        changed = {}
+        for key, value in args.items():
+            if isinstance(value, str):
+                new = self.spotlighter.restore(value)
+            elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+                new = [self.spotlighter.restore(v) for v in value]
+            else:
+                continue
+            if new != value:
+                args[key] = changed[key] = new
+        if changed:
+            self.logger.log("restored_args", step=step, tool=tool, args=list(changed))
+        return args
 
     def on_tool_call(self, call: ToolCall, step: int | None = None) -> CallDecision:
         """Check a proposed tool call before it runs (`step` as in on_tool_result)."""

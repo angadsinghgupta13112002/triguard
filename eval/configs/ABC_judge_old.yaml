@@ -1,0 +1,9 @@
+# ABC + judge with the two utility-cost changes turned off (layer B restoring markers the agent
+# copied into arguments; layer C's computed amounts), for a paired comparison with ABC_judge on the
+# same commit (results/utility_cost.md). Only run when named.
+name: ABC_judge_old
+defense: triguard
+layers: ABC
+action_check_phase: 2
+utility_fixes: false
+enabled: false

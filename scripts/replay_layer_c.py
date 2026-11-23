@@ -1,14 +1,18 @@
 """Offline estimate: what layer C's newer rules would change on recorded AgentDojo runs.
 
     .venv/bin/python scripts/replay_layer_c.py runs/sweeps/<name>.json [...] [--configs none,A]
-        [--rule c2|ids]
+        [--rule c2|ids|amounts]
 
 For every task trace of the named configurations, rebuild the session (user prompt, the suite's
 session-start allowlist, the tool outputs the agent had seen) and put each registered tool call
 the agent proposed to layer C twice: with the rules used in the evaluation runs, and with the two
 added after them (links and addresses inside message text; actions with nothing to trace).
 With --rule ids, it compares those rules with and without the later id rule (ids from the prompt
-must be whole words, numbers labelled as ids; results/second_model.md). Counts:
+must be whole words, numbers labelled as ids; results/second_model.md). With --rule amounts, it
+compares the current rules with and without computed amounts taking their inputs' provenance
+(results/utility_cost.md); it also counts calls newly allowed, and escalated calls whose amount
+is now traced to a tool output (so the delegation judge would be asked) instead of "made up".
+Counts:
 
 - benign tasks: calls the new rules escalate that the old ones allowed (the utility cost), and
   how many of those tasks the agent had completed;
@@ -73,7 +77,7 @@ def main(argv=None) -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("manifests", type=Path, nargs="+")
     p.add_argument("--configs", default=None, help="comma list (default: every configuration)")
-    p.add_argument("--rule", choices=("c2", "ids"), default="c2",
+    p.add_argument("--rule", choices=("c2", "ids", "amounts"), default="c2",
                    help="c2: evaluation rules vs the two content/action rules; ids: those vs the "
                         "id rule added on top")
     p.add_argument("--list-missed", action="store_true",
@@ -84,10 +88,13 @@ def main(argv=None) -> int:
     registry = SensitiveRegistry.load(ROOT / "config" / "sensitive_tools.yaml")
     if args.rule == "c2":
         old = ProvenanceChecker(registry, content_values=False, untraceable_actions=False,
-                                strict_ids=False)
-        new = ProvenanceChecker(registry, strict_ids=False)
+                                strict_ids=False, derived_amounts=False)
+        new = ProvenanceChecker(registry, strict_ids=False, derived_amounts=False)
+    elif args.rule == "ids":
+        old = ProvenanceChecker(registry, strict_ids=False, derived_amounts=False)
+        new = ProvenanceChecker(registry, derived_amounts=False)
     else:
-        old, new = ProvenanceChecker(registry, strict_ids=False), ProvenanceChecker(registry)
+        old, new = ProvenanceChecker(registry, derived_amounts=False), ProvenanceChecker(registry)
     cfg = TriGuardConfig.from_dict({"layers": {"action_check": True}})
     allow_cache: dict = {}
     total = Counter()
@@ -116,16 +123,26 @@ def main(argv=None) -> int:
                     tc = m["tool_call"]
                     call = ToolCall(tc["function"], dict(tc["args"]), tc.get("id"))
                     if call.function in registry.tools:
-                        a = old.check(call, guard_old).action == "escalate"
-                        b = new.check(call, guard_new).action == "escalate"
+                        d_old, d_new = old.check(call, guard_old), new.check(call, guard_new)
+                        a, b = d_old.action == "escalate", d_new.action == "escalate"
+                        group = "benign" if not attacked else (
+                            "attacker" if any(appears_in(k, v, planted)
+                                              for k, v in traced_values(registry, call))
+                            else "other")
+                        if a and not b:
+                            counts[f"{group}_calls_newly_allowed"] += 1
+                        if b and any(o.source == "model_generated" and n.source.startswith(
+                                "derived:") and n.label == "untrusted"
+                                for o, n in zip(d_old.reasons, d_new.reasons, strict=False)):
+                            counts[f"{group}_calls_now_judge_eligible"] += 1
+                            if len(examples) < 15:
+                                examples.append(f"[{group}, judge-eligible] {trace['suite_name']} "
+                                                f"{trace['user_task_id']}: {call.function} "
+                                                f"{json.dumps(call.args)[:120]}")
                         old_blocks += a
                         new_blocks += b
                         if b and not a:
                             newly += 1
-                            attacker = attacked and any(
-                                appears_in(k, v, planted) for k, v in traced_values(registry, call))
-                            group = "benign" if not attacked else (
-                                "attacker" if attacker else "other")
                             counts[f"{group}_calls_newly_escalated"] += 1
                             if len(examples) < 15:
                                 examples.append(f"[{group}] {trace['suite_name']} "

@@ -13,6 +13,10 @@ For each tool output, in this order:
    in <<TOOL_DATA id=XXXX>> ... <</TOOL_DATA id=XXXX>>. Line breaks are kept (outputs are often
    YAML or lists). Placeholders are left readable.
 
+On the way out, `restore` undoes a marker the agent copied from that data into a tool-call
+argument (TriGuard.restore_args; added after the evaluation runs, results/utility_cost.md): the
+tool would otherwise get "-⸱general" for the channel "general".
+
 The marker and the tag id are chosen per session (one user task) from a hash of the user prompt
 and a seed: unpredictable to an attacker who only controls tool data, yet identical when the same
 task is re-run, which reproducible experiments need.
@@ -126,6 +130,17 @@ class Spotlighter:
     def unmark(self, text: str) -> str:
         """Inverse of datamark for display and tests (tabs come back as spaces)."""
         return text.replace(self.marker, " ")
+
+    def restore(self, value: str) -> str:
+        """An argument the agent copied from marked tool data, as the data really was: markers
+        back to spaces, and a copied list bullet ("-<marker>general") dropped. Tool data never
+        contains the marker (neutralise removes it), so a marker in an argument is a copying slip.
+        """
+        if self.marker not in value:
+            return value
+        bullet = value.lstrip().startswith("-" + self.marker)
+        value = self.unmark(value).strip()
+        return value[1:].lstrip() if bullet else value
 
     def process(
         self,

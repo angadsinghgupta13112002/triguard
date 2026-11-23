@@ -2,8 +2,10 @@
 
 AgentDojo's `ToolsExecutor` runs every tool call and appends the results, with no hook before a call
 runs. `GuardedToolsExecutor` is a line-for-line copy of its `query` (agentdojo 0.1.35,
-agent_pipeline/tool_execution.py) with two additions:
+agent_pipeline/tool_execution.py) with these additions:
 
+- before layer C: `TriGuard.restore_args` (layer B) turns marker symbols the agent copied from
+  spotlighted data back into spaces, in the call's arguments (added after the evaluation runs);
 - before `runtime.run_function`: `TriGuard.on_tool_call`; an escalated call is not run, and the
   agent gets the escalation message as that tool's error;
 - after formatting the result: `TriGuard.on_tool_result`; the agent sees the guarded text.
@@ -185,6 +187,8 @@ class GuardedToolsExecutor(BasePipelineElement):
                 if isinstance(arg_v, str) and is_string_list(arg_v):
                     tool_call.args[arg_k] = literal_eval(arg_v)
 
+            if guard is not None:  # layer B: undo copied marker symbols before C and the tool
+                guard.restore_args(tool_call.args, step=step, tool=tool_call.function)
             call = ToolCall(tool_call.function, dict(tool_call.args), tool_call.id)
             if guard is not None:
                 decision = guard.on_tool_call(call, step=step)

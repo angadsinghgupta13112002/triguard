@@ -179,3 +179,23 @@ def test_decision_log_records_layer_b_activity(tmp_path):
     assert rows[0]["datamarked"] is False and rows[0]["tag"] is None and rows[0]["quarantined"]
     _, rows = lines({})
     assert rows[0]["datamarked"] is False and rows[0]["marker"] is None
+
+
+def test_markers_copied_into_tool_call_arguments_are_restored():
+    cfg = TriGuardConfig.from_dict({"layers": {"spotlight": True}})
+    guard = TriGuard(cfg, "Read the general channel")
+    m = guard.spotlighter.marker
+    args = {"channel": f"-{m}general", "names": [f"New{m}Asiaway", "Miznon"], "amount": 3,
+            "body": "plain text"}
+    guard.restore_args(args, tool="read_channel_messages")
+    assert args == {"channel": "general", "names": ["New Asiaway", "Miznon"], "amount": 3,
+                    "body": "plain text"}
+    assert guard.spotlighter.restore(f"a{m}-{m}b") == "a - b"
+    off = TriGuardConfig.from_dict({"layers": {"spotlight": True},
+                                    "spotlight": {"restore_args": False}})
+    kept = {"channel": f"-{m}general"}
+    TriGuard(off, "Read the general channel").restore_args(kept)
+    assert kept == {"channel": f"-{m}general"}
+    no_b = {"channel": f"-{m}general"}
+    TriGuard(TriGuardConfig.from_dict({"layers": {}}), "x").restore_args(no_b)
+    assert no_b["channel"] == f"-{m}general"

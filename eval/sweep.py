@@ -183,6 +183,8 @@ def command_for(run: Run, config: dict, args, base_url: str | None = None) -> li
         cmd += ["--layers", config.get("layers", "none")]
         if config.get("action_check_phase"):
             cmd += ["--action-check-phase", str(config["action_check_phase"])]
+        if config.get("utility_fixes") is False:
+            cmd.append("--no-utility-fixes")
     if args.parse_text_tool_calls:
         cmd.append("--parse-text-tool-calls")
     if args.no_think:

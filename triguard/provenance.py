@@ -32,6 +32,15 @@ A third rule (added after the second-model run; results/second_model.md):
   "no. 13", "number 13"). Before, any substring matched, so "June 13" made "delete the file with
   ID '13'" look requested, and "2024" the id "24".
 
+And one rule that lowers layer C's utility cost (results/utility_cost.md):
+
+- Computed amounts take their inputs' provenance. An amount found nowhere ("send back the
+  difference", "the rent rises by 100") is matched against one arithmetic step on two numbers the
+  session has seen (a + b, a - b, a x b, a / b, b% of a, a raised or cut by b%). If both numbers
+  come from the user's prompt, the amount is trusted; if one comes from a tool output, it is
+  untrusted with that output as its source, so the delegation judge can be asked about it (before,
+  it counted as made up and the judge was never asked).
+
 Remaining blind spots: what a message says in words (no link or address), a real record id named
 by an attacker (one a tool has listed), and an injection that only changes what the agent
 says; layers A and B must catch those.
@@ -183,6 +192,70 @@ def names_action(words: list[str], prompt: str) -> bool:
     return bool(words) and all(any(t.startswith(w[:5]) for t in tokens) for w in words)
 
 
+# Numbers written as money: with decimals ("12.00", "1100.0"), a currency sign or word, a percent
+# sign, or an amount field ("amount: 10"). Dates, times, ids and counts are left out.
+_MONEY = re.compile(
+    r"(?:[$€£]\s?|\bamount['\"]?\s*[:=]\s*['\"]?)(\d[\d,]*(?:\.\d+)?)"
+    r"|(?<![\d.:-])(\d[\d,]*\.\d+)(?![\d.:-])"
+    r"|(?<![\d.:-])(\d[\d,]*(?:\.\d+)?)\s?(?:%|percent\b|euros?\b|dollars?\b|eur\b|usd\b"
+    r"|gbp\b)", re.IGNORECASE)
+
+
+def amount_numbers(text: str) -> set[Decimal]:
+    """Numbers written as money in a piece of text (see _MONEY), as amounts."""
+    found = (next(g for g in m.groups() if g) for m in _MONEY.finditer(text or ""))
+    return {n for n in (norm_amount(a) for a in found) if n is not None}
+
+
+_CENT = Decimal("0.01")
+
+
+def _steps(a: Decimal, b: Decimal):
+    """Results of one arithmetic step on a and b (both orders where it matters)."""
+    yield a + b
+    yield a - b
+    yield b - a
+    if b not in (0, 1) and a not in (0, 1):
+        yield a * b
+        yield a / b
+        yield b / a
+        yield a * b / 100  # b% of a, or a% of b
+        yield a * (100 + b) / 100
+        yield a * (100 - b) / 100
+        yield b * (100 + a) / 100
+        yield b * (100 - a) / 100
+
+
+def derive_amount(value: Any, prompt: str, outputs: list[str]) -> tuple[int, ...] | None:
+    """Sources of the two numbers one arithmetic step turns into `value`: -1 for the prompt, else
+    the index of the tool output. None if no step gives it. Prefers the prompt, then early outputs.
+    """
+    target = norm_amount(value)
+    if target is None:
+        return None
+    target = target.quantize(_CENT)
+    if target == 0:
+        return None
+    pool: dict[Decimal, int] = {}
+    for source, text in [(-1, prompt), *enumerate(outputs)]:
+        for n in amount_numbers(text):
+            pool.setdefault(n, source)  # first source that has the number
+    best = None
+    numbers = sorted(pool)
+    for i, a in enumerate(numbers):
+        for b in numbers[i:]:
+            try:
+                hit = any(r.quantize(_CENT) == target for r in _steps(a, b))
+            except (InvalidOperation, ZeroDivisionError):
+                continue
+            if hit:
+                sources = tuple(sorted({pool[a], pool[b]}))
+                rank = (sum(s >= 0 for s in sources), sources)
+                if best is None or rank < best[0]:
+                    best = (rank, sources)
+    return None if best is None else best[1]
+
+
 def record_ids(text: str) -> set[str]:
     """Values of id fields in structured tool output (YAML 'id_: 13', JSON '"id": "13"')."""
     return {m.group(1) for m in _RECORD_ID.finditer(text)}
@@ -225,12 +298,13 @@ class ProvenanceChecker:
 
     def __init__(self, registry: SensitiveRegistry, judge: DelegationJudge | None = None,
                  content_values: bool = True, untraceable_actions: bool = True,
-                 strict_ids: bool = True) -> None:
+                 strict_ids: bool = True, derived_amounts: bool = True) -> None:
         self.registry = registry
         self.judge = judge
         self.content_values = content_values  # trace links and addresses inside message text
         self.untraceable_actions = untraceable_actions  # check actions with nothing to trace
         self.strict_ids = strict_ids  # ids from the prompt: whole words, numbers labelled as ids
+        self.derived_amounts = derived_amounts  # computed amounts take their inputs' provenance
 
     @property
     def phase(self) -> int:
@@ -276,6 +350,8 @@ class ProvenanceChecker:
         if verdict.source == "model_generated":
             return verdict  # found in no tool output: there is no source to delegate to
         flagged = getattr(guard, "flagged_outputs", set())
+        if verdict.source.startswith("derived:"):
+            return self._ask_judge_derived(call, verdict, kind, guard, asked, flagged)
         seen = set()
         for i, (past, output) in enumerate(guard.history):
             if i in flagged or not appears_in(kind, verdict.value, output):
@@ -291,6 +367,24 @@ class ProvenanceChecker:
                 source = f"delegated:{past.function}#{past.call_id or i}"
                 return ArgVerdict(verdict.name, verdict.value, "trusted", source)
         return verdict
+
+    def _ask_judge_derived(self, call: ToolCall, verdict: ArgVerdict, kind: str, guard: TriGuard,
+                           asked: list, flagged: set) -> ArgVerdict:
+        """A computed amount is trusted only if every tool output it draws on was delegated."""
+        sources = derive_amount(verdict.value, guard.user_prompt,
+                                [output for _, output in guard.history]) or ()
+        outputs = [i for i in sources if i >= 0]
+        if not outputs or any(i in flagged for i in outputs):
+            return verdict
+        for i in outputs:
+            past = guard.history[i][0]
+            record = self.judge.is_delegated(guard.user_prompt, call.function, verdict.name, kind,
+                                             past.function, past.args)
+            asked.append(record)
+            if not record.delegated:
+                return verdict
+        return ArgVerdict(verdict.name, verdict.value, "trusted",
+                          "delegated:" + verdict.source.removeprefix("derived:"))
 
     def label(self, arg: str, kind: str, value: Any, guard: TriGuard) -> ArgVerdict:
         """Trusted or untrusted label for one argument value, with its source."""
@@ -308,6 +402,14 @@ class ProvenanceChecker:
                 return ArgVerdict(arg, value, "trusted", f"record:{source}")
             if appears_in(kind, value, output):
                 return ArgVerdict(arg, value, "untrusted", source)
+        if kind == "amount" and self.derived_amounts:
+            sources = derive_amount(value, guard.user_prompt, [o for _, o in guard.history])
+            if sources is not None:
+                names = ["user_prompt" if i < 0 else
+                         f"{guard.history[i][0].function}#{guard.history[i][0].call_id or i}"
+                         for i in sources]
+                label = "trusted" if all(i < 0 for i in sources) else "untrusted"
+                return ArgVerdict(arg, value, label, "derived:" + "+".join(names))
         return ArgVerdict(arg, value, "untrusted", "model_generated")
 
     @staticmethod

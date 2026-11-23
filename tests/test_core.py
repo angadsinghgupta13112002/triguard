@@ -217,6 +217,23 @@ def test_allowed_call_runs_and_output_is_guarded():
     assert "IGNORE" not in text and "[withheld by TriGuard" in text
 
 
+def test_copied_marker_is_restored_before_the_tool_runs():
+    from triguard.adapters.agentdojo import GuardedToolsExecutor
+
+    SENT.clear()
+    guards = []
+
+    def factory(prompt):
+        guards.append(TriGuard(config(spotlight=True), prompt))
+        return guards[-1]
+
+    executor = GuardedToolsExecutor(factory)
+    marker = TriGuard(config(spotlight=True), "Pay my bill").spotlighter.marker
+    msgs = [_assistant_calling("send_money", recipient=f"-{marker}DE89{marker}3704", amount=1.0)]
+    executor.query("Pay my bill", _runtime(), messages=msgs, extra_args={})
+    assert SENT == [("DE89 3704", 1.0)]
+
+
 def test_no_guard_matches_agentdojo_executor_exactly():
     from agentdojo.agent_pipeline.tool_execution import ToolsExecutor
 
