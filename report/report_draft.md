@@ -147,7 +147,9 @@ A neutraliser strips forged tags.
   example `send_money`: recipient, amount).
 - **Provenance labels.** Each argument is labelled *trusted* if it appears in the user prompt or
   the session-start allowlist, and *untrusted* if it appears only in a tool output (the source call
-  is recorded) or nowhere (the model made it up).
+  is recorded) or nowhere (the model made it up). A record id is also trusted when a tool returned
+  it as a record's id; an id from the prompt must be named as an id ("ID 13", not "June 13"; added
+  after the second-model run, §5.6).
 - **Phase 1 policy.** Any untrusted argument escalates the call. The benchmark has no human, so an
   escalation is scored as a block.
 - **Phase 2: delegation judge.** Before escalating, an LLM is asked whether the user's request
@@ -349,8 +351,10 @@ ran with Qwen3 14B, thinking off, on the same static sample.
   cost as on gpt-oss: it escalates 15 of 40 benign tasks (gpt-oss 14), and utility under attack
   drops 42.5 → 30% (p < 0.001).
 - **What got past C**: four times the text-only goal, and once "delete the file with ID '13'",
-  allowed because the user's request mentions "June 13" and layer C matches ids as plain text.
-  Layer A stopped both under ABC.
+  allowed because the user's request mentions "June 13" and layer C matched ids as plain text.
+  Layer A stopped both under ABC. Layer C now trusts an id from the request only if it is named
+  as an id ("ID 13", "#13"); replayed over every recorded run, this stops that attack and changes
+  no benign task (0 of 394).
 
 <!-- results/second_model.md (sweep kaggle-qwen14-static) -->
 
@@ -519,9 +523,10 @@ section.
   would be lower; the upper bound for ABC without the judge is 72.5%.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
   that C can check, and neither does a harmful message in plain words without a link or address.
-- **Layer C matches ids as plain text.** A short numeric id an attacker names is trusted if the
-  same digits appear anywhere in the user's request ("June 13" let "delete the file with ID '13'"
-  through on Qwen, §5.6), or as the id of any record a tool returned.
+- **Record ids.** Layer C trusts an id a tool returned as a record's id, so an attacker who names
+  a real record passes it. Ids from the request matched as plain text until the second-model run
+  ("June 13" let "delete the file with ID '13'" through, §5.6); the stricter rule that followed
+  was checked only offline, on the same recorded runs.
 - **Layer C's newer rules came after the evaluation** (values inside message text; actions with
   nothing to trace). They were designed after seeing the failures they close, so neither the
   offline replay nor the Kaggle rerun on the same tasks is a blind test (results/provenance.md).
@@ -560,7 +565,7 @@ would have hidden. The delegation judge recovers much of layer C's utility cost,
 detector stands in front of it.
 
 TODO: closing paragraph in your own words; future work (a content check for outgoing messages,
-stricter matching of ids, a hosted model).
+a hosted model).
 
 ## Reproducing
 

@@ -103,5 +103,8 @@ same layer A rule), `kaggle-c2-evasion` (ABC on the evasion attack, against
 - Errored tasks (malformed tool calls), left out: 1 attacked and 1 benign (static); none
   otherwise.
 
+A third rule, added after the second-model run, makes ids from the user's request count only
+when they are named as ids ("ID 13", not "June 13"): results/second_model.md.
+
 So, with layer C's newer rules, the only attack that got past layer C on AgentDojo is one that
 uses no tool, and on InjecAgent none did.

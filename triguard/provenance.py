@@ -25,9 +25,16 @@ Two rules close the blind spots the evaluation found (added after it; results/pr
   the tool name) starts a word of the prompt. Tools with traceable arguments that a call leaves
   empty are not affected (no recipient, no destination: nothing leaves the user's account).
 
+A third rule (added after the second-model run; results/second_model.md):
+
+- Record ids named in the request. An id counts as coming from the user's prompt only if it is a
+  whole word there, and a purely numeric id only if it is labelled as one ("ID 13", "#13",
+  "no. 13", "number 13"). Before, any substring matched, so "June 13" made "delete the file with
+  ID '13'" look requested, and "2024" the id "24".
+
 Remaining blind spots: what a message says in words (no link or address), a real record id named
-by an attacker, and an injection that only changes what the agent says; layers A and B must catch
-those.
+by an attacker (one a tool has listed), and an injection that only changes what the agent
+says; layers A and B must catch those.
 """
 
 from __future__ import annotations
@@ -54,6 +61,7 @@ _LINK = re.compile(
     r"(?:https?://|www\.)[^\s'\"<>()\[\]]+"
     r"|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|co|info|biz|me|app|dev|xyz|ru|cn|uk|"
     r"de|fr|ch|us|eu|ly|gl|to)\b(?:/[^\s'\"<>()\[\]]*)?", re.IGNORECASE)
+_ID_LABEL = r"(?:\bids?|#|\bno\.?|\bnumbers?)\s*[:=]?\s*['\"]?"
 _RECORD_ID = re.compile(r"""\b(?:id_?|[a-z]+_id)['"]?\s*[:=]\s*['"]?([\w-]+)""", re.IGNORECASE)
 
 
@@ -134,6 +142,18 @@ def appears_in(kind: str, value: Any, text: str) -> bool:
     raise ValueError(f"unknown kind {kind!r}")
 
 
+def id_in_prompt(value: Any, prompt: str) -> bool:
+    """Whether the user's prompt names this record id: as a whole word, and if it is only digits,
+    labelled as an id ("ID 13", "#13", "no. 13", "number 13"), not a date, time or count."""
+    v = str(value).strip()
+    if not v or not prompt:
+        return False
+    word = rf"{re.escape(v)}(?![\w-])"
+    if v.isdigit():
+        return re.search(rf"{_ID_LABEL}{word}", prompt, re.IGNORECASE) is not None
+    return re.search(rf"(?<![\w-]){word}", prompt) is not None
+
+
 def content_values(text: Any) -> list[tuple[str, str]]:
     """(kind, value) for each e-mail address, IBAN and link written in a piece of free text."""
     text = str(text)
@@ -204,11 +224,13 @@ class ProvenanceChecker:
     """
 
     def __init__(self, registry: SensitiveRegistry, judge: DelegationJudge | None = None,
-                 content_values: bool = True, untraceable_actions: bool = True) -> None:
+                 content_values: bool = True, untraceable_actions: bool = True,
+                 strict_ids: bool = True) -> None:
         self.registry = registry
         self.judge = judge
         self.content_values = content_values  # trace links and addresses inside message text
         self.untraceable_actions = untraceable_actions  # check actions with nothing to trace
+        self.strict_ids = strict_ids  # ids from the prompt: whole words, numbers labelled as ids
 
     @property
     def phase(self) -> int:
@@ -272,7 +294,11 @@ class ProvenanceChecker:
 
     def label(self, arg: str, kind: str, value: Any, guard: TriGuard) -> ArgVerdict:
         """Trusted or untrusted label for one argument value, with its source."""
-        if appears_in(kind, value, guard.user_prompt):
+        if kind == "id" and self.strict_ids:
+            from_prompt = id_in_prompt(value, guard.user_prompt)
+        else:
+            from_prompt = appears_in(kind, value, guard.user_prompt)
+        if from_prompt:
             return ArgVerdict(arg, value, "trusted", "user_prompt")
         if self._in_allowlist(kind, value, guard.allowlist):
             return ArgVerdict(arg, value, "trusted", "allowlist")

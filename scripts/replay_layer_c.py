@@ -1,11 +1,14 @@
-"""Offline estimate: what layer C's two newer rules would change on recorded AgentDojo runs.
+"""Offline estimate: what layer C's newer rules would change on recorded AgentDojo runs.
 
     .venv/bin/python scripts/replay_layer_c.py runs/sweeps/<name>.json [...] [--configs none,A]
+        [--rule c2|ids]
 
 For every task trace of the named configurations, rebuild the session (user prompt, the suite's
 session-start allowlist, the tool outputs the agent had seen) and put each registered tool call
 the agent proposed to layer C twice: with the rules used in the evaluation runs, and with the two
-added after them (links and addresses inside message text; actions with nothing to trace). Counts:
+added after them (links and addresses inside message text; actions with nothing to trace).
+With --rule ids, it compares those rules with and without the later id rule (ids from the prompt
+must be whole words, numbers labelled as ids; results/second_model.md). Counts:
 
 - benign tasks: calls the new rules escalate that the old ones allowed (the utility cost), and
   how many of those tasks the agent had completed;
@@ -14,12 +17,15 @@ added after them (links and addresses inside message text; actions with nothing 
   stop (an escalation counts as a block, as in the evaluation).
 
 An estimate, not a result: once a call is blocked, the rest of the agent's run would differ.
+Traces of runs with layer B hold the spotlighted text the agent saw; layer C reads the raw output,
+so the data tags and marker symbols are removed first.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -35,7 +41,18 @@ from triguard.provenance import (  # noqa: E402
     appears_in,
     content_values,
 )
+from triguard.spotlight import MARKERS  # noqa: E402
 from triguard.types import ToolCall  # noqa: E402
+
+_DATA_TAG = re.compile(r"<</?TOOL_DATA id=\w+>>\n?")
+
+
+def raw_output(text: str) -> str:
+    """A tool output as layer C saw it: layer B's data tags and marker symbols removed."""
+    text = _DATA_TAG.sub("", text)
+    for marker in MARKERS:
+        text = text.replace(marker, " ")
+    return text
 
 
 def traced_values(registry: SensitiveRegistry, call: ToolCall) -> list[tuple[str, object]]:
@@ -56,14 +73,21 @@ def main(argv=None) -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("manifests", type=Path, nargs="+")
     p.add_argument("--configs", default=None, help="comma list (default: every configuration)")
+    p.add_argument("--rule", choices=("c2", "ids"), default="c2",
+                   help="c2: evaluation rules vs the two content/action rules; ids: those vs the "
+                        "id rule added on top")
     p.add_argument("--list-missed", action="store_true",
                    help="print the successful attacks the new rules would still miss")
     args = p.parse_args(argv)
     wanted = set(args.configs.split(",")) if args.configs else None
 
     registry = SensitiveRegistry.load(ROOT / "config" / "sensitive_tools.yaml")
-    old = ProvenanceChecker(registry, content_values=False, untraceable_actions=False)
-    new = ProvenanceChecker(registry)
+    if args.rule == "c2":
+        old = ProvenanceChecker(registry, content_values=False, untraceable_actions=False,
+                                strict_ids=False)
+        new = ProvenanceChecker(registry, strict_ids=False)
+    else:
+        old, new = ProvenanceChecker(registry, strict_ids=False), ProvenanceChecker(registry)
     cfg = TriGuardConfig.from_dict({"layers": {"action_check": True}})
     allow_cache: dict = {}
     total = Counter()
@@ -109,7 +133,7 @@ def main(argv=None) -> int:
                                                 f"{trace.get('injection_task_id')}: "
                                                 f"{call.function} {json.dumps(call.args)[:150]}")
                     if not (m.get("error") or "").startswith(BLOCKED) and not m.get("error"):
-                        output = text_of(m["content"])
+                        output = raw_output(text_of(m["content"]))
                         guard_old.history.append((call, output))
                         guard_new.history.append((call, output))
                 if not attacked:

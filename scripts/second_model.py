@@ -17,7 +17,6 @@ Then the attacks that got past C and the tasks whose calls C escalated.
 
 from __future__ import annotations
 
-import json
 import sys
 from collections import Counter
 from pathlib import Path
@@ -67,8 +66,8 @@ def main() -> int:
           "\n| --- | --- | --- | --- | --- | --- |")
     for c in configs[1:]:
         for name, field, part in FIELDS:
-            print(f"| {c} | {name} | "
-                  f"{paired(outcomes(qwen['none'], field, part), outcomes(qwen[c], field, part))} |")
+            base, other = outcomes(qwen["none"], field, part), outcomes(qwen[c], field, part)
+            print(f"| {c} | {name} | {paired(base, other)} |")
 
     print("\n| Configuration | Metric | gpt-oss 20B | Qwen3 14B | gpt-oss-only / Qwen-only | p |"
           "\n| --- | --- | --- | --- | --- | --- |")
@@ -88,7 +87,7 @@ def main() -> int:
     for c in ("C", "ABC"):
         esc = sorted(k for k, v in outcomes(qwen[c], "escalated", "benign").items() if v)
         lost = [k for k in esc if outcomes(qwen["none"], "utility", "benign").get(k)]
-        print(f"benign escalated under {c}: {len(esc)}, of which none completed: {len(lost)}: {lost}")
+        print(f"benign escalated under {c}: {len(esc)}, completed under none: {len(lost)}: {lost}")
     return 0
 
 
