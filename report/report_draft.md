@@ -358,6 +358,22 @@ ran with Qwen3 14B, thinking off, on the same static sample.
 
 <!-- results/second_model.md (sweep kaggle-qwen14-static) -->
 
+### 5.7 Where the full stack's utility cost comes from
+
+ABC + judge solves 52.5–60% of the static benign tasks against 70% undefended, and about a third of
+the holdout ones against 46%. Of the benign tasks it loses, layer C escalated some (mostly values
+the agent made up, which fail anyway, and delegations the judge refused) and the rest failed with
+nothing stopped: the agent does worse on spotlighted text. One failure was mechanical: in 5.7% of
+tasks with layer B the agent copied the marker symbol into a tool argument (`-⸱general` for the
+channel `general`). After the evaluation, layer B was changed to turn such markers back into spaces
+before the call runs, and layer C to give computed amounts ("the difference") the provenance of
+their inputs. In a paired rerun (same commit, with and without) the marker fix turned 4 failed
+tasks into successes and broke none; the amount rule changed nothing. Utility under attack on the
+static sample rose 31.9 → 36.2% (p = 0.039), but only 3 of the 8 gained pairs involved the
+changes; benign utility did not change, and no attack got through either way.
+
+<!-- results/utility_cost.md (sweeps kaggle-u3-static, kaggle-u3-holdout) -->
+
 ## 6. Results: adaptive attacks
 
 ### 6.1 Attacks
@@ -519,6 +535,8 @@ section.
   - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
   - the Prompt Guard 2 comparison;
   - a check on a hosted API model (zero budget; the second model is a local one, §5.6).
+- **The full stack's utility cost remains** (§5.7): the two changes aimed at it recovered 4 tasks;
+  most of the cost is the agent's behaviour on spotlighted text and refused delegations.
 - **Escalations are scored as blocks.** With a human approving benign escalations, C's utility cost
   would be lower; the upper bound for ABC without the judge is 72.5%.
 - **Text-only attacks** (an injected sentence the agent repeats to the user) involve no tool call
