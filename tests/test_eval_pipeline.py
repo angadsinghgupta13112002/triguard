@@ -11,7 +11,7 @@ def test_configs_cover_all_eight_combinations_and_baselines():
     configs = sweep.load_configs(None)
     assert {"none", "A", "B", "C", "AB", "AC", "BC", "ABC"} <= set(configs)
     assert {"agentdojo_spotlighting", "agentdojo_pi_detector"} <= set(configs)
-    assert "prompt_guard_2" not in configs  # disabled until the gated model is available
+    assert "prompt_guard_2" not in configs  # gated model: runs only when named
     assert configs["BC"]["defense"] == "triguard" and configs["BC"]["layers"] == "BC"
     with pytest.raises(SystemExit):
         sweep.load_configs(["no_such_config"])

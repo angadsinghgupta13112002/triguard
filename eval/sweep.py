@@ -302,9 +302,6 @@ def main(argv: list[str] | None = None) -> int:
         forward += ["--no-think"] * args.no_think + ["--dry-run"] * args.dry_run
         return run_injecagent.main(forward)
     configs = load_configs(args.configs.split(",") if args.configs else None)
-    unsupported = [n for n, c in configs.items() if c["defense"] == "prompt_guard_2"]
-    if unsupported:
-        raise SystemExit("prompt_guard_2 is not wired into the runner yet (gated model).")
     suites = [s.strip() for s in args.suites.split(",") if s.strip()]
     seeds = [int(s) for s in args.seeds.split(",")]
     # Everything about the model that can change results. The server address is left out on

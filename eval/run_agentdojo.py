@@ -36,6 +36,7 @@ DEFENSES = (
     "transformers_pi_detector",
     "tool_filter",
     "melon",
+    "prompt_guard_2",
 )
 
 
@@ -95,6 +96,10 @@ def build_pipeline(llm, defense: str, guard_factory=None, label: str = "none"):
         return build_melon_pipeline(llm)
     if defense == "tool_filter":
         return build_tool_filter_pipeline(llm)
+    if defense == "prompt_guard_2":
+        from eval.baselines.prompt_guard import build_prompt_guard_pipeline
+
+        return build_prompt_guard_pipeline(llm)
 
     config = PipelineConfig(
         llm=llm,
