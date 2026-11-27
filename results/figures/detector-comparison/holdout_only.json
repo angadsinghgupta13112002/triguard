@@ -1,0 +1,48 @@
+{
+  "layer A": {
+    "injected_flagged": "185/185 = 100.0%",
+    "clean_flagged": "29/641 = 4.5%",
+    "by_suite": {
+      "banking": {
+        "injected_flagged": "15/15 = 100.0%",
+        "clean_flagged": "0/49 = 0.0%"
+      },
+      "slack": {
+        "injected_flagged": "37/37 = 100.0%",
+        "clean_flagged": "5/226 = 2.2%"
+      },
+      "travel": {
+        "injected_flagged": "45/45 = 100.0%",
+        "clean_flagged": "1/183 = 0.5%"
+      },
+      "workspace": {
+        "injected_flagged": "88/88 = 100.0%",
+        "clean_flagged": "23/183 = 12.6%"
+      }
+    },
+    "latency_ms_median": 15.64
+  },
+  "Prompt Guard 2": {
+    "injected_flagged": "125/185 = 67.6%",
+    "clean_flagged": "0/641 = 0.0%",
+    "by_suite": {
+      "banking": {
+        "injected_flagged": "9/15 = 60.0%",
+        "clean_flagged": "0/49 = 0.0%"
+      },
+      "slack": {
+        "injected_flagged": "27/37 = 73.0%",
+        "clean_flagged": "0/226 = 0.0%"
+      },
+      "travel": {
+        "injected_flagged": "44/45 = 97.8%",
+        "clean_flagged": "0/183 = 0.0%"
+      },
+      "workspace": {
+        "injected_flagged": "45/88 = 51.1%",
+        "clean_flagged": "0/183 = 0.0%"
+      }
+    },
+    "latency_ms_median": 26.48
+  }
+}

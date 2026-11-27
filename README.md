@@ -151,6 +151,7 @@ sweep below is one entry of the notebook's `SWEEPS` list, which runs
 | second model (Qwen3 14B, cell 1 settings), `results/second_model.md` | `kaggle-qwen14-static` | `none,A,C,ABC` | | `b3bcfc0` |
 | utility cost, `results/utility_cost.md` | `kaggle-u3-static` | `ABC_judge,ABC_judge_old` | | `3fd47fb` |
 | | `kaggle-u3-holdout` | `ABC_judge` | `--holdout` | `3fd47fb` |
+| Prompt Guard 2 baseline, `results/baselines.md` (needs Kaggle secret `HF_TOKEN`) | `kaggle-pg2-static` | `prompt_guard_2` | | `5c6c689` |
 
 The adaptive attacks are frozen in `attacks/frozen/` (regenerate with
 `.venv/bin/python scripts/generate_attacks.py`, budgets in `config/adaptive.yaml`; a regenerated file

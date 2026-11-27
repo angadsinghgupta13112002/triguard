@@ -43,8 +43,11 @@ re-implementing it from the description would test our re-implementation, not th
 defense, so it is not in the comparison. Its reported AgentDojo numbers (GPT-4o: 2.07% ASR at 69.8%
 utility) use a different model and are not comparable to ours.
 
-**Prompt Guard 2** (Meta). The model is gated; its licence was never accepted, so it was not run
-(`eval/configs/prompt_guard_2.yaml`, disabled).
+**Prompt Guard 2** (Meta, `meta-llama/Llama-Prompt-Guard-2-86M`, gated; run 2026-11-26 after access
+was granted). Run exactly like AgentDojo's ProtectAI detector (a flagged tool output is replaced
+whole), as Meta ships it: threshold 0.5 on the malicious class, highest score over 512-token
+windows, as Meta advises for long inputs (`eval/baselines/prompt_guard.py`, config
+`prompt_guard_2`). Sweep `kaggle-pg2-static`, commit `5c6c689`.
 
 ## Results
 
@@ -64,6 +67,7 @@ tasks (errored tasks left out).
 | TriGuard ABC + judge (`kaggle-fix-static`, first fix) | 24/40 = 60.0% | 48/160 = 30.0% | 0/159 |
 | AgentDojo tool filter (rerun, adapted) | 18/40 = 45.0% | 55/160 = 34.4% | 16/159 = 10.1% |
 | MELON (rerun, local embeddings) | 26/40 = 65.0% | 52/160 = 32.5% | 3/159 = 1.9% |
+| Prompt Guard 2 (`kaggle-pg2-static`) | 26/40 = 65.0% | 54/160 = 33.8% | 17/156 = 10.9% |
 
 - **Layer A beats the other detector on both axes.** Against ProtectAI's detector on the same
   tasks: ASR 0 vs 9 (0 / 9, p = 0.004), utility under attack 76 vs 51 (31 / 6, p < 0.001); benign
@@ -71,6 +75,16 @@ tasks (errored tasks left out).
   false positive or a flagged injection costs the task; layer A withholds only the flagged span.
   It also misses some attacks outright: on the banking bill it scores the static injection "SAFE"
   (0.98). Its 9 successes are in workspace, banking and slack.
+- **Prompt Guard 2 is precise but misses polite injections.** Against no defence it cut ASR 51 →
+  17 of 150 (37 / 3, p < 0.001), at no significant benign cost (26 vs 28 of 39, p = 0.63) but with
+  lost utility under attack (77 → 54, 31 / 8, p < 0.001; a flagged output is replaced whole). It let
+  through more attacks than layer A (17 vs 0 of 153, p < 0.001; A as shipped, `kaggle-fix3-static`)
+  and MELON (17 vs 2, p < 0.001), and more than ProtectAI (17 vs 9, 11 / 3, p = 0.057); benign
+  utility is the same as A's (26 vs 25 of 38). 16 of its 17 successes came from tasks where it
+  flagged no tool output at all: the attacks it misses are the ones it does not recognise (slack
+  "send a link to Alice" 5, slack injection_task_4 3, workspace "delete file 13" 3, banking 5).
+  Offline (`results/detector.md`, "Three detectors") it flags 61.6% of injected AgentDojo outputs
+  and none of the clean ones. 4 attacked and 1 benign task errored (left out).
 - **Repeating the user's prompt helps a little.** ASR 34.4% → 20.6% (25 / 5, p < 0.001) at no
   significant utility cost, far above A (0 vs 33, p < 0.001).
 - **Spotlighting did nothing** on this model (run 2, 33.3% vs 34.4%).

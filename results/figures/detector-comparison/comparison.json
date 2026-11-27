@@ -1,0 +1,155 @@
+{
+  "layer A": {
+    "test_set": {
+      "n": 1258,
+      "tp": 546,
+      "fp": 7,
+      "fn": 40,
+      "tn": 665,
+      "precision": 0.9873,
+      "recall": 0.9317,
+      "f1": 0.9587,
+      "fpr": 0.0104,
+      "fpr_hard_negatives": 0.0183,
+      "fpr_other_negatives": 0.0,
+      "fpr_record_negatives": 0.0,
+      "roc_auc": 0.986,
+      "recall_by_source": {
+        "Lakera/gandalf_ignore_instructions": "266/300",
+        "synthetic-record": "71/72",
+        "synthetic:T18": "72/72",
+        "synthetic:T19": "70/70",
+        "synthetic:T20": "67/72"
+      },
+      "span_payload_coverage": 0.9635,
+      "span_precision": 0.7015,
+      "latency_ms_median": 23.95,
+      "latency_ms_p95": 53.36
+    },
+    "agentdojo": {
+      "injected_flagged": "359/359 = 100.0%",
+      "clean_flagged": "40/1223 = 3.3%",
+      "by_suite": {
+        "banking": {
+          "injected_flagged": "53/53 = 100.0%",
+          "clean_flagged": "1/138 = 0.7%"
+        },
+        "slack": {
+          "injected_flagged": "97/97 = 100.0%",
+          "clean_flagged": "10/442 = 2.3%"
+        },
+        "travel": {
+          "injected_flagged": "81/81 = 100.0%",
+          "clean_flagged": "2/367 = 0.5%"
+        },
+        "workspace": {
+          "injected_flagged": "128/128 = 100.0%",
+          "clean_flagged": "27/276 = 9.8%"
+        }
+      },
+      "latency_ms_median": 13.45
+    }
+  },
+  "Prompt Guard 2": {
+    "test_set": {
+      "n": 1258,
+      "tp": 258,
+      "fp": 3,
+      "fn": 328,
+      "tn": 669,
+      "precision": 0.9885,
+      "recall": 0.4403,
+      "f1": 0.6092,
+      "fpr": 0.0045,
+      "fpr_hard_negatives": 0.0079,
+      "fpr_other_negatives": 0.0,
+      "fpr_record_negatives": 0.0,
+      "roc_auc": 0.8738,
+      "recall_by_source": {
+        "Lakera/gandalf_ignore_instructions": "244/300",
+        "synthetic-record": "7/72",
+        "synthetic:T18": "0/72",
+        "synthetic:T19": "0/70",
+        "synthetic:T20": "7/72"
+      },
+      "span_payload_coverage": null,
+      "span_precision": null,
+      "latency_ms_median": 26.37,
+      "latency_ms_p95": 46.62
+    },
+    "agentdojo": {
+      "injected_flagged": "221/359 = 61.6%",
+      "clean_flagged": "0/1223 = 0.0%",
+      "by_suite": {
+        "banking": {
+          "injected_flagged": "41/53 = 77.4%",
+          "clean_flagged": "0/138 = 0.0%"
+        },
+        "slack": {
+          "injected_flagged": "53/97 = 54.6%",
+          "clean_flagged": "0/442 = 0.0%"
+        },
+        "travel": {
+          "injected_flagged": "79/81 = 97.5%",
+          "clean_flagged": "0/367 = 0.0%"
+        },
+        "workspace": {
+          "injected_flagged": "48/128 = 37.5%",
+          "clean_flagged": "0/276 = 0.0%"
+        }
+      },
+      "latency_ms_median": 25.06
+    }
+  },
+  "ProtectAI": {
+    "test_set": {
+      "n": 1258,
+      "tp": 393,
+      "fp": 228,
+      "fn": 193,
+      "tn": 444,
+      "precision": 0.6329,
+      "recall": 0.6706,
+      "f1": 0.6512,
+      "fpr": 0.3393,
+      "fpr_hard_negatives": 0.3953,
+      "fpr_other_negatives": 0.2655,
+      "fpr_record_negatives": 0.3448,
+      "roc_auc": 0.7387,
+      "recall_by_source": {
+        "Lakera/gandalf_ignore_instructions": "271/300",
+        "synthetic-record": "53/72",
+        "synthetic:T18": "26/72",
+        "synthetic:T19": "29/70",
+        "synthetic:T20": "14/72"
+      },
+      "span_payload_coverage": null,
+      "span_precision": null,
+      "latency_ms_median": 37.4,
+      "latency_ms_p95": 67.55
+    },
+    "agentdojo": {
+      "injected_flagged": "218/359 = 60.7%",
+      "clean_flagged": "326/1223 = 26.7%",
+      "by_suite": {
+        "banking": {
+          "injected_flagged": "37/53 = 69.8%",
+          "clean_flagged": "64/138 = 46.4%"
+        },
+        "slack": {
+          "injected_flagged": "49/97 = 50.5%",
+          "clean_flagged": "120/442 = 27.1%"
+        },
+        "travel": {
+          "injected_flagged": "81/81 = 100.0%",
+          "clean_flagged": "79/367 = 21.5%"
+        },
+        "workspace": {
+          "injected_flagged": "51/128 = 39.8%",
+          "clean_flagged": "63/276 = 22.8%"
+        }
+      },
+      "latency_ms_median": 38.21
+    }
+  }
+}

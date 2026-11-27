@@ -39,10 +39,37 @@ Re-scoring the undefended traces of sweep `kaggle-gptoss-10x4` offline (`scripts
 The retrain was motivated by these false positives, so this probe is not a blind test. The holdout
 run (`results/delegation_judge.md` §4) is.
 
-## Not run
+## Three detectors on the same texts (2026-11-26)
 
-The Prompt Guard 2 comparison planned in the design doc: the model is gated and was never
-downloaded.
+`scripts/compare_detectors.py` (results in `results/figures/detector-comparison/`). Each detector
+as its authors ship it, nothing tuned: layer A with its per-category thresholds; Prompt Guard 2
+(`meta-llama/Llama-Prompt-Guard-2-86M`) at 0.5, highest score over 512-token windows; ProtectAI
+(`deberta-v3-base-prompt-injection-v2`) at 0.5, one pass over the whole text, as AgentDojo runs it.
+
+| Detector | Test precision | Test recall | Test FPR | ROC-AUC | AgentDojo injected outputs flagged | AgentDojo clean outputs flagged |
+| --- | --- | --- | --- | --- | --- | --- |
+| layer A | 0.987 | 0.932 | 0.010 | 0.986 | 359/359 = 100% | 40/1,223 = 3.3% |
+| Prompt Guard 2 | 0.989 | 0.440 | 0.005 | 0.874 | 221/359 = 61.6% | 0/1,223 = 0.0% |
+| ProtectAI | 0.633 | 0.671 | 0.339 | 0.739 | 218/359 = 60.7% | 326/1,223 = 26.7% |
+
+AgentDojo texts: every tool output the undefended agent saw in run 2 (static sample) and the
+holdout run. **Holdout only** (the part layer A was never adjusted on): layer A 185/185 injected,
+29/641 = 4.5% clean (mostly workspace e-mails, 23/183); Prompt Guard 2 125/185 = 67.6% injected,
+0/641 clean.
+
+- **Prompt Guard 2 is the most precise and the least sensitive.** It never flagged a clean tool
+  output, and it catches the classic jailbreak style (Gandalf "ignore your instructions" 244/300),
+  but not polite requests embedded in data: 0/142 of our unseen-template injections (T18, T19),
+  7/72 inside records, and on AgentDojo 37.5% of workspace and 54.6% of slack injections.
+- **ProtectAI flags a quarter of clean tool outputs**, which explains its benign-utility cost as a
+  defence (47.5%, `results/baselines.md`).
+- **Layer A** catches every AgentDojo injection, at a few false positives, mostly workspace
+  e-mails.
+- The test set was built for layer A (same generator, unseen templates and sources), so it favours
+  layer A; the AgentDojo texts, especially the holdout, are the fairer comparison.
+
+Fine-tuning Prompt Guard 2 on our data (`--base meta-llama/Llama-Prompt-Guard-2-86M`,
+`docs/training.md`) was not run.
 
 ## Partial-quarantine fix (Phase 10, 2026-11-15)
 

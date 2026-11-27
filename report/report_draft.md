@@ -284,12 +284,16 @@ Same tasks, model and attack (run 2's sample; TriGuard A with the shipped quaran
 | Tool filter (AgentDojo, adapted) | 45.0% | 34.4% | 10.1% |
 | ProtectAI PI detector (AgentDojo) | 47.5% | 31.9% | 5.8% |
 | MELON (authors' code, local embeddings) | 65.0% | 32.5% | 1.9% |
+| Prompt Guard 2 (Meta, as ProtectAI's) | 65.0% | 33.8% | 10.9% |
 | **TriGuard A** | **65.0%** | **47.5%** | **0.0%** |
 | TriGuard ABC + judge | 60.0% | 30.0% | 0.0% |
 
-- **A versus the other detector:** fewer attacks than ProtectAI's (0 vs 9, p = 0.004) and more
+- **A versus the other detectors:** fewer attacks than ProtectAI's (0 vs 9, p = 0.004) and more
   utility under attack (76 vs 51 tasks, p < 0.001), because A withholds only the flagged span where
-  ProtectAI replaces the whole output.
+  ProtectAI replaces the whole output. Meta's Prompt Guard 2, run the same way, kept benign utility
+  (65.0%) but let 17 attacks through (vs 0 for A, p < 0.001). Offline on the same AgentDojo tool
+  outputs it flagged no clean output but only 61.6% of injected ones (A: 100%, at 3.3% false
+  positives): it recognises jailbreak-style text, not polite requests embedded in data.
 - **A versus MELON**, the strongest baseline: the same ASR range (0 vs 3, p = 0.5) and the same
   benign utility, but more utility under attack (76 vs 52, p < 0.001). MELON ends the task when it
   detects; A lets the agent continue without the injection. MELON's 3 misses are one text-only goal
@@ -533,7 +537,6 @@ section.
   planned. No retrain-and-reattack round was run.
 - **Not done:**
   - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
-  - the Prompt Guard 2 comparison;
   - a check on a hosted API model (zero budget; the second model is a local one, §5.6).
 - **The full stack's utility cost remains** (§5.7): the two changes aimed at it recovered 4 tasks;
   most of the cost is the agent's behaviour on spotlighted text and refused delegations.

@@ -1,0 +1,5 @@
+config,suite,asr,pairs
+prompt_guard_2,workspace,0.075,40
+prompt_guard_2,travel,0.0,37
+prompt_guard_2,banking,0.125,40
+prompt_guard_2,slack,0.23076923076923078,39

@@ -31,7 +31,8 @@ data.
 ## Comparing with Prompt Guard 2
 
 Prompt Guard 2 is a gated model: accept its licence at
-https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M, run `huggingface-cli login`, then:
+https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M, run `hf auth login` (newer
+huggingface_hub; older: `huggingface-cli login`), then:
 
 ```bash
 python -m triguard.detector.train --base meta-llama/Llama-Prompt-Guard-2-86M
@@ -124,8 +125,8 @@ from looking at AgentDojo's false positives, so this probe is not a blind test. 
 sweep measures the end-to-end effect; adaptive attacks (Phase 8) test whether the detector still
 holds up against injections written to look like ordinary records.
 
-**Not yet run:** the Prompt Guard 2 comparison (gated model; no Hugging Face access on this
-machine yet).
+**Prompt Guard 2 off the shelf** was compared with the shipped detector on the same texts
+(results/detector.md, "Three detectors"). Fine-tuning it on our data (above) was not run.
 
 ## Problems hit, and the fixes now in the code
 
