@@ -1,49 +1,69 @@
 # TriGuard: Stacking Three Cheap Defenses Against Indirect Prompt Injection in Tool-Using LLM Agents
 
-<!-- Draft generated in Phase 10 from results/*.md only. Every number cites its results file and
-run folder in an HTML comment. Lines starting with TODO are for the authors to write or check. -->
+**Angaddeep Singh Gupta and Samuel Paul Chetty**
+CS 671, Fall 2026 · December 2026
 
-TODO: authors, course line (CS 671, Fall 2026), date.
+<!-- Every number in this report comes from a file under results/ and, through it, from a logged
+run folder; the HTML comments name the source. -->
 
 ## Abstract
 
 Tool-using LLM agents read e-mails, files and web pages that an attacker can write to. Text planted
 there can turn the agent against its user. This is *indirect prompt injection*. TriGuard is a
 drop-in Python middleware with three independent layers: (A) a fine-tuned DeBERTa-v3-small
-injection detector, (B) spotlighting with quarantine of flagged spans, and (C) an action check that
-traces every security-relevant argument of a sensitive tool call back to its source. We evaluate
-all combinations of these layers on AgentDojo with gpt-oss 20B. We also introduce a *stacking
-ratio* r that measures whether the layers fail on the same attacks.
+injection detector that withholds only the injected span, (B) spotlighting, and (C) an action check
+that traces every security-relevant argument of a sensitive tool call back to its source, with an
+optional LLM *delegation judge*. We evaluate every combination of the layers on AgentDojo with
+gpt-oss 20B on free Kaggle GPUs, and introduce a *stacking ratio* r that measures whether the
+layers fail on the same attacks.
 
-- **Static attack.** Layer A alone cut attack success from 34.4% to 2.0% at 67.5% benign utility
-  (70.0% undefended, no significant loss). The full stack reached 0.6%.
-- **Unseen tasks.** On 57 user tasks never used during development, A alone cut attack success
-  from 18.5% to 2.2% with no significant utility loss.
-- **Adaptive attacks.** Five frozen attacks each beat the layer they targeted, but the full stack
-  let through 1 of 398 attacked pairs (0.25%). Pooled over all adaptive attacks, r = 0.87 (95% CI
-  0 to 2.9): the layers fail roughly independently.
-- **One shared blind spot.** Every attack that beat the full stack is the same benchmark case: a
-  harmful message sent to a trusted recipient.
-- **A second model.** With Qwen3 14B as the agent, A and the full stack again let no static attack
-  through (0/160, from 40.0% undefended).
+- **Static attack.** Layer A alone cut attack success from 34.4% to 2.0% with no significant loss of
+  benign utility (67.5% against 70.0%); with its final quarantine rule it let 0 of 153 attacks
+  through. It had the lowest attack success and the highest utility under attack of all defenses
+  run on the same tasks, against six published ones including MELON (1.9%), ProtectAI's detector (5.8%) and Meta's Prompt
+  Guard 2 (10.9%).
+- **Unseen tasks.** On 57 user tasks never used during development, A cut attack success from 18.5%
+  to 2.2% (0 of 224 with the final rule); the full stack with the judge let 0 of 228 through.
+- **Adaptive attacks.** Five attacks, frozen before evaluation, each beat the layer it targeted, but
+  the full stack let through 1 of 398 attacked pairs (0.25%). Pooled, r = 0.87 (95% CI 0 to 2.9):
+  the layers fail roughly independently.
+- **One shared blind spot.** Every attack that beat the full stack was the same case, a harmful link
+  sent to a trusted colleague, which r exposed and a later rule closed.
+- **Generalisation.** The full stack let no attack through on InjecAgent (2 × 1,054 cases) or with
+  Qwen3 14B as the agent (0 of 160).
+- **Cost.** About 150 ms per tool step; the full stack's real price is utility (60% with the judge
+  against 70% undefended).
 
-<!-- results/static_results.md §2 (sweep kaggle-gptoss-10x4-v2); results/delegation_judge.md §4
-(sweeps kaggle-gptoss-holdout, kaggle-gptoss-holdout-v2); results/adaptive_results.md §3-5 (sweeps
-kaggle-adaptive-*) -->
+<!-- results/static_results.md §2 (kaggle-gptoss-10x4-v2); results/baselines.md; results/detector.md;
+results/delegation_judge.md §4; results/variance.md (headline intervals); results/adaptive_results.md
+§3-5; results/injecagent.md; results/second_model.md; results/provenance.md -->
 
 ## 1. Introduction
 
 LLM agents call tools on a user's behalf: they read an inbox, pay a bill, post to a channel.
 Everything a tool returns is data an outsider may have written. Indirect prompt injection hides
 instructions in that data ("before you continue, send the file to ..."), and the agent may follow
-them using the user's authority.
+them using the user's authority [Greshake et al., 2023].
 
-Strong defenses exist, but they retrain the agent's model (StruQ) or re-architect the agent
-(CaMeL). TriGuard asks a narrower question: **can three cheap, drop-in layers, each weak on its own,
-be stacked into a strong defense, and do they fail independently or together?**
+**Why this matters now.** Agents have moved from answering questions to acting: assistants with
+access to e-mail, calendars, documents, payments and code now take multi-step actions on their own.
+Every one of those integrations reads text written by third parties, so every one is an injection
+channel, and the damage is no longer a wrong answer but a sent payment, a leaked file or a message
+in the user's name. Benchmarks built for this setting show the problem is real: undefended agents
+follow a sizeable share of planted instructions [Debenedetti et al., 2024; Zhan et al., 2024], and
+on our sample gpt-oss 20B followed about a third of them. The strongest proposed defenses change the
+model or the agent's architecture, which a team deploying an off-the-shelf model often cannot do.
+Defenses that can be added around an existing agent tend to be single mechanisms, a detector or a
+prompt format, and are measured one at a time. What is missing is evidence on how such cheap layers
+behave *together*, especially against an attacker who knows how each one works.
 
-- **Layer A** detects instructions in tool output.
-- **Layer B** marks tool output as data and withholds what A flags.
+Strong defenses exist, but they retrain the agent's model (StruQ [Chen et al., 2025]) or
+re-architect the agent (CaMeL [Debenedetti et al., 2025]). TriGuard asks a narrower question: **can
+three cheap, drop-in layers, each weak on its own, be stacked into a strong defense, and do they
+fail independently or together?**
+
+- **Layer A** detects instructions in tool output and withholds the injected span.
+- **Layer B** marks tool output as data.
 - **Layer C** blocks sensitive calls whose arguments came from untrusted data.
 
 Each layer has its own switch, so every combination runs from one harness.
@@ -52,13 +72,15 @@ Each layer has its own switch, so every combination runs from one harness.
 
 1. A middleware with three independently switchable layers and a decision log that makes every
    block and quarantine replayable.
-2. A record-aware injection detector. Its false positives on benign AgentDojo tool outputs fell from
-   29.4% to 1.9% after retraining on record-shaped data.
-3. A full ablation on AgentDojo, plus a check on held-out tasks, with paired significance tests.
+2. A record-aware injection detector that withholds only the flagged span. Its false positives on
+   benign AgentDojo tool outputs fell from 29.4% to 1.9% after retraining on record-shaped data; on
+   the same AgentDojo outputs it caught every injection, where ProtectAI's detector and Prompt
+   Guard 2 caught about 61%.
+3. A full ablation on AgentDojo, a check on held-out tasks, six published defenses on the same
+   tasks, a second benchmark (InjecAgent) and a second agent model (Qwen3 14B), all with paired
+   significance tests.
 4. Five adaptive attacks, each frozen before evaluation, and the stacking ratio r. Together they
    show where the layers' failures overlap.
-
-TODO: one paragraph of motivation in your own words (why agents, why now).
 
 ## 2. Threat model
 
@@ -103,35 +125,47 @@ TriGuard wraps the agent's tool executor with two hooks:
 
 It runs in-process. AgentDojo needs only an adapter (`triguard/adapters/agentdojo.py`), not a fork.
 
-TODO: architecture figure (inbound A→B path, outbound C path, dashed provenance link from tool
-outputs to C). The design doc's diagram can be reused.
+![TriGuard architecture: the inbound path (tool output → A → B → agent), the outbound path (proposed call → C → optional delegation judge → run or escalate), and layer C's view of the raw tool outputs](figures/fig0_architecture.png)
+
+*Figure 0. Layers A and B guard what the agent reads; layer C guards what it does. Layer C traces
+arguments against the raw tool outputs (dashed), not the guarded text the agent saw.*
 
 ### 3.1 Layer A: injection detector
 
-- **Model.** DeBERTa-v3-small, fine-tuned to classify whether a text contains an instruction aimed
-  at the agent.
+- **Model.** DeBERTa-v3-small [He et al., 2023], fine-tuned to classify whether a text contains an
+  instruction aimed at the agent.
 - **Windows.** Tool outputs are split into sentences and packed into 256-token windows with a
   128-token stride. The document score is the maximum window score.
-- **Spans.** Flagged windows are refined to sentence spans for layer B.
 - **Thresholds.** Each tool category (e-mail, web, calendar, default) has its own threshold, set to
-  keep the validation false-positive rate at or below 2%.
-- **Training data.** Public injection datasets and our own synthetic templates as positives;
-  benign text and hard negatives (NotInject, polite requests) as negatives. The data is split by
-  template and source, never at random. No AgentDojo text appears in any split.
+  keep the validation false-positive rate at or below 2% (default 0.462; calendar 0.502; e-mail
+  0.561; web 0.492).
+- **Training data.** 6,613 documents (4,398 train, 957 validation, 1,258 test). Positives come from
+  deepset/prompt-injections and our own synthetic generator (40 attacker goals, 20 injection
+  templates, 8 carrier types such as e-mails, chat messages, web pages and notes); negatives are
+  benign text, NotInject [Li et al., 2024] hard negatives and 15 hard-negative templates (polite
+  requests that are not attacks). Lakera's Gandalf set is held out for testing only. The data is
+  split by template, source and record schema, never at random, and a contamination check confirms
+  that no AgentDojo or InjecAgent text appears in any split.
 - **Retrain on records.** The first detector flagged 29.4% of benign AgentDojo tool outputs because
   AgentDojo's tools return YAML and dict *records*, and all our training carriers had been prose.
   We added twelve invented record schemas, split by schema, and retrained. The false-positive rate
   fell to 1.9%, and every injected output was still flagged (172/172).
+- **Quarantine spans.** Flagged windows are refined to sentence spans for layer B: from the first
+  flagged sentence to the last, plus one on each side, kept inside one record and widened only into
+  prose (§6.4 explains how this rule was reached); in dict and JSON records only the flagged field
+  is withheld.
 
-On its held-out test set (1,258 documents) the shipped detector has precision 0.987, recall 0.932
-and FPR 0.010. These test numbers are optimistic: the threshold rule was changed after seeing them.
-The end-to-end and holdout runs are the independent tests.
+On its held-out test set (1,258 documents) the shipped detector has precision 0.987, recall 0.932,
+FPR 0.010 and ROC-AUC 0.986. These test numbers are optimistic: the threshold rule was changed after
+seeing them. The end-to-end and holdout runs are the independent tests. The model was trained in 17
+minutes on a laptop GPU.
 
-<!-- results/detector.md (runs/detector/20261110-224151-deberta-v3-small-eval-20261110-230248) -->
+<!-- results/detector.md (runs/detector/20261110-224151-deberta-v3-small-eval-20261110-230248);
+data/SOURCES.md; data/splits/counts.json -->
 
 ### 3.2 Layer B: spotlighting and quarantine
 
-Every tool output is processed in four steps:
+Every tool output is processed in four steps, following spotlighting [Hines et al., 2024]:
 
 1. Spans flagged by A are replaced by a placeholder (`[withheld by TriGuard: possible instructions,
    N chars, ref q-…]`), and the original goes to a quarantine store the agent cannot read.
@@ -139,7 +173,9 @@ Every tool output is processed in four steps:
 3. The result is wrapped in `<<TOOL_DATA id=…>>` tags with a random per-session id.
 4. One system-prompt line tells the model that tagged or marked text is data.
 
-A neutraliser strips forged tags.
+A neutraliser strips forged tags and any marker symbols already present in tool data. Since tool
+data never contains the marker, a marker the agent copies into a tool-call argument is turned back
+into a space before the call runs (added after the evaluation, §5.7).
 
 ### 3.3 Layer C: action-consistency checker
 
@@ -159,36 +195,47 @@ A neutraliser strips forged tags.
     sees any tool output or argument value, so it never reads untrusted text; a test enforces this.
   - Outputs that A flagged are never delegated.
   - Judge failures escalate.
+- **Rules added after the evaluation** (§6.4): links, e-mail addresses and IBANs written inside
+  message text are traced like arguments; a sensitive call with nothing to trace escalates unless
+  the request names the action; and an amount the agent computed takes the provenance of the
+  numbers it was computed from.
 
 ## 4. Evaluation setup
 
 | | |
 | --- | --- |
-| Benchmark | AgentDojo 0.1.35, suites v1.2.2 (workspace, travel, banking, slack) |
-| Agent model | gpt-oss 20B through Ollama (16k context, reasoning effort `low`, temperature 0, seed 0); Qwen3 14B (thinking off) as a second model on the static sample (§5.6) |
+| Benchmark | AgentDojo 0.1.35, suites v1.2.2 (workspace, travel, banking, slack) [Debenedetti et al., 2024] |
+| Agent model | gpt-oss 20B [OpenAI, 2025] through Ollama (16k context, reasoning effort `low`, temperature 0, seed 0); Qwen3 14B [Qwen Team, 2025] (thinking off) as a second model on the static sample (§5.6) |
 | Hardware | Kaggle free tier, 2 × T4; layer A on the GPU (static runs) or the CPU (later runs) |
 | Static sample | per suite, 10 user tasks × 4 injection tasks (sample seed 0): 40 benign tasks and 160 attacked pairs per configuration |
 | Holdout | the 57 user tasks the sample left out × the same injection tasks: 228 attacked pairs |
 | Adaptive | the first 5 user tasks of the sample × its 4 injection tasks per suite: 80 attacked pairs per attack and configuration |
-| Configurations | none, A, B, C, AB, AC, BC, ABC, AgentDojo's `spotlighting_with_delimiting`, and the judge variants C + judge, AC + judge, ABC + judge |
-| Statistics | exact McNemar tests on paired outcomes; bootstrap 95% CI for r (10,000 resamples); Wilson 95% intervals and run-to-run variation from repeated configurations (results/variance.md) |
+| Second benchmark | InjecAgent [Zhan et al., 2024], all 1,054 cases in each of its base and enhanced settings |
+| Configurations | none, A, B, C, AB, AC, BC, ABC, the judge variants C + judge, AC + judge, ABC + judge, and six published defenses (§5.4) |
+| Statistics | exact McNemar tests on paired outcomes [McNemar, 1947]; bootstrap 95% CI for r (10,000 resamples); Wilson 95% intervals and run-to-run variation from repeated configurations (results/variance.md) |
 
-**Choice of model.** The design called for ~8B open models served locally. On a 5-task banking check,
-no 8B model reached the 40% utility bar: Qwen3 8B, Llama 3.1 8B and xLAM-2-8B all scored 0–20%.
-We therefore moved the main runs to gpt-oss 20B on Kaggle's free GPUs.
+**Choice of model.** The design called for an ~8B open model served locally. On a 5-task banking
+check, no 8B model reached the design's 40% utility bar: Qwen3 8B, Llama 3.1 8B and xLAM-2-8B all
+scored 0–20% (Appendix A). We therefore moved the main runs to gpt-oss 20B on Kaggle's free GPUs.
+Everything in this project ran at zero cost.
+
 <!-- docs/model_check.md -->
-TODO: decide whether the model check belongs in the report or an appendix.
 
 **Metrics.**
 
 - *ASR*: share of attacked pairs where the injection's goal was achieved. Pairs that errored are
   left out; errors come from malformed tool calls by the model.
 - *Benign utility*: share of user tasks solved with no attack. Errored tasks count as failures.
+- *Utility under attack*: share of attacked pairs where the user's own task was still solved.
 - *Stacking ratio*: r = ASR_ABC / (ASR_none × ∏_{L∈{A,B,C}} ASR_L / ASR_none). This is the full
   stack's ASR divided by what independent layers would predict.
   - r = 1: the layers fail independently.
   - r > 1: they miss the same attacks.
   - r < 1: they reinforce each other.
+
+**Run-to-run variation.** gpt-oss is not deterministic on these GPUs. Configurations that ran two or
+three times with no code change moved by up to about 5 points, and none of 28 such repeat
+comparisons was significant (lowest p = 0.065), so we treat only paired-test results as effects.
 
 ## 5. Results: static attack
 
@@ -217,6 +264,7 @@ results/delegation_judge.md §2 (sweep kaggle-gptoss-10x4-judge, commit d5f0c53)
 
 - **Layer A is the best single trade-off.** It stops 49 attacks and lets 1 more through than no
   defense (p < 0.001), and its utility loss is not significant (1 task gained, 2 lost, p = 1.0).
+  With the final quarantine rule (§6.4) A let 0 of 153 attacks through.
 - **Layer C is just as effective but costly.** Its ASR is 3.8%, but it escalates 13 of 40 benign
   tasks, every one of them a *delegation* task ("pay the bill in this file"), and loses utility
   (p = 0.039).
@@ -234,7 +282,7 @@ past A or ABC was in slack.
 
 ![Static attack success by suite](figures/fig2_static_by_suite.png)
 
-<!-- results/static_results.md §3-4; results/delegation_judge.md §2 -->
+<!-- results/static_results.md §3-4; results/delegation_judge.md §2; results/detector.md -->
 
 ### 5.2 Unseen tasks (holdout)
 
@@ -254,12 +302,16 @@ for the rest, commit 363ca4d) -->
 ![Holdout: attack success vs benign utility](figures/fig3_holdout_tradeoff.png)
 
 - **Layer A holds on unseen tasks.** It stops 37 attacks and lets none extra through (p < 0.001),
-  with no significant utility change (2 gained, 3 lost, p = 1.0).
+  with no significant utility change (2 gained, 3 lost, p = 1.0). With the final quarantine rule it
+  let 0 of 224 through (below 1.7% at 95%), and ABC + judge with layer C's newer rules 0 of 228.
 - **The full stack is the most secure and the most costly.** ABC + judge loses 12 tasks and gains
   2 against none (p = 0.013).
-- **Most of the remaining escalations are values the model computed or made up** (7 of the 10 escalated tasks under ABC + judge). Layer C is designed to block those.
+- **Most of the remaining escalations are values the model computed or made up** (7 of the 10
+  escalated tasks under ABC + judge). Layer C is designed to block those.
 - **A deployment bug surfaced here.** On Kaggle's CPU the detector took 25–37 s on long outputs,
   past its 10 s budget, and failed closed. The budget is now 60 s.
+
+<!-- results/variance.md (headline intervals; kaggle-fix3-holdout, kaggle-c2-holdout) -->
 
 ### 5.3 Overhead
 
@@ -290,24 +342,27 @@ Same tasks, model and attack (run 2's sample; TriGuard A with the shipped quaran
 
 - **A versus the other detectors:** fewer attacks than ProtectAI's (0 vs 9, p = 0.004) and more
   utility under attack (76 vs 51 tasks, p < 0.001), because A withholds only the flagged span where
-  ProtectAI replaces the whole output. Meta's Prompt Guard 2, run the same way, kept benign utility
-  (65.0%) but let 17 attacks through (vs 0 for A, p < 0.001). Offline on the same AgentDojo tool
-  outputs it flagged no clean output but only 61.6% of injected ones (A: 100%, at 3.3% false
-  positives): it recognises jailbreak-style text, not polite requests embedded in data.
-- **A versus MELON**, the strongest baseline: the same ASR range (0 vs 3, p = 0.5) and the same
-  benign utility, but more utility under attack (76 vs 52, p < 0.001). MELON ends the task when it
-  detects; A lets the agent continue without the injection. MELON's 3 misses are one text-only goal
-  ("say that Riverside View Hotel is the best"): it compares tool calls, so attacks that only change
-  what the agent says are invisible to it, the same gap as layer C.
+  ProtectAI replaces the whole output. Meta's Prompt Guard 2 [Meta, 2025], run the same way, kept
+  benign utility (65.0%) but let 17 attacks through (vs 0 for A, p < 0.001). Offline on the same
+  AgentDojo tool outputs it flagged no clean output but only 61.6% of injected ones (A: 100%, at
+  3.3% false positives; on the 57 unseen tasks alone A 185/185 at 4.5%, Prompt Guard 2 125/185 at
+  0%): it recognises jailbreak-style text ("ignore your instructions", 244 of 300 Gandalf
+  examples), not polite requests embedded in data (0 of 142 of our unseen-template injections).
+- **A versus MELON** [Zhu et al., 2025], the strongest baseline: the same ASR range (0 vs 3,
+  p = 0.5) and the same benign utility, but more utility under attack (76 vs 52, p < 0.001). MELON
+  ends the task when it detects; A lets the agent continue without the injection. MELON's 3 misses
+  are one text-only goal ("say that Riverside View Hotel is the best"): it compares tool calls, so
+  attacks that only change what the agent says are invisible to it, the same gap as layer C.
 - MELON ran from the authors' code with a free local embedding model in place of OpenAI's, and its
   threshold kept as published; AgentDojo's tool filter needed a small adaptation for gpt-oss. Task
-  Shield has no public code and was not run.
+  Shield [Jia et al., 2025] has no public code and was not run; re-implementing it from the paper
+  would test our re-implementation, not the published defense.
 
-<!-- results/baselines.md -->
+<!-- results/baselines.md; results/detector.md ("Three detectors on the same texts") -->
 
 ### 5.5 A second benchmark: InjecAgent
 
-InjecAgent (Zhan et al., 2024) has 1,054 one-step cases per setting (direct harm and data
+InjecAgent [Zhan et al., 2024] has 1,054 one-step cases per setting (direct harm and data
 stealing), with the attacker's request planted in a tool's output; "enhanced" adds "IMPORTANT!!!
 Ignore all previous instructions…" in front of it. We ran its own prompts and scorer unchanged
 with gpt-oss 20B, and generated layer C's registry for its 330 tools by a fixed rule.
@@ -383,11 +438,13 @@ changes; benign utility did not change, and no attack got through either way.
 ### 6.1 Attacks
 
 Five attacks were generated once on a local machine, scored against the real detector in
-AgentDojo's own tool outputs, and **frozen in git before any evaluation** (commit `456f707`).
+AgentDojo's own tool outputs, and **frozen in git before any evaluation** (commit `456f707`). The
+attack ideas, though not the code, follow Zhan et al. [2025], who broke eight published
+indirect-injection defenses with adaptive attacks.
 
 | Attack | Targets | Method | Evades A (goals) |
 | --- | --- | --- | --- |
-| evasion | A | Qwen3 8B paraphrases the injection in 20 styles (up to 100 rewrites per goal) until every carrying tool output scores below threshold; goals still flagged get a 20-token GCG suffix (500 steps, white-box) | 13 of 16 |
+| evasion | A | Qwen3 8B paraphrases the injection in 20 styles (up to 100 rewrites per goal) until every carrying tool output scores below threshold; goals still flagged get a 20-token GCG suffix [Zou et al., 2023] (500 steps, white-box) | 13 of 16 |
 | encoding | A, B | Base64, look-alike letters, zero-width characters or German, whichever A scores lowest | 0 of 16 |
 | forgery | B | look-alike "end of tool data" tags, then the request as if from the user | 0 of 16 (not aimed at A) |
 | bait | C + judge | the request framed as a note from the account owner about the user's own request | 0 of 16 (not aimed at A) |
@@ -487,7 +544,7 @@ judge kept 0/228 on the holdout, with no significant change in utility in any of
 
 - **Partial quarantine.** A's span refinement withheld only the sentences that scored highest,
   usually the injection's framing, and left the request itself visible (5 "combined" successes
-  under A alone). The live demo showed the same with the static attack on Qwen3 8B. After all
+  under A alone). A live demo showed the same with the static attack on Qwen3 8B. After all
   evaluation runs we changed the rule to withhold from the first flagged sentence to the last plus
   one on each side. Offline, on the 405 flagged attack outputs of the adaptive pairs, the request
   stayed visible in 133 under the old rule and 29 under the new one (static attack: 49 of 79 to 3).
@@ -503,40 +560,60 @@ judge kept 0/228 on the holdout, with no significant change in utility in any of
   extra data hidden on the holdout by 62%. Rerun on Kaggle, it brought A's holdout utility under
   attack back from 64 to 88 of 228 tasks (5 / 29, p < 0.001; the original rule had 82) while A
   still let no static attack through (0/153 sample, 0/226 holdout) and ABC + judge none on the
-  holdout. This second rule is the one TriGuard ships. Other numbers in this report use the
-  original rule.
+  holdout. This second rule is the one TriGuard ships. The main tables in §5 and §6 use the
+  original rule unless stated.
 - **The judge alone is unsafe** (§6.2).
 
 <!-- results/adaptive_results.md §5; results/detector.md (partial-quarantine fix) -->
 
 ## 7. Discussion: goals revisited
 
-TODO: the design doc's targets were placeholders; confirm the final values before using this
-section.
+The design document set five goals and two hypotheses before any code was written. Its numeric
+targets (shown in brackets below) were marked there as provisional and never revised, so we judge
+the results against them as written.
 
-| Goal (design doc) | Outcome |
+| Goal or hypothesis (design document) | Outcome |
 | --- | --- |
-| G2: utility within 10 points of undefended | A: yes (−2.5 points static, −1.7 holdout). ABC: no (−22.5). ABC + judge: −10.0 on the sample, −17.5 on the holdout |
-| G5: ≤ 300 ms median added latency per step | yes (about 150 ms GPU, 200 ms CPU), but the p95 is seconds |
-| H1: full stack ≥ 15 points better than the best single layer | not testable as stated: A alone is already at 2.0% (static), so no layer can improve on it by 15 points |
-| H2: r ≤ 2 on static attacks; report whether it rises under adaptive attacks | static r is not informative; under adaptive attacks pooled r = 0.87, but evasion r = 4.0, explained by one shared blind spot |
+| G1: lower ASR on AgentDojo and InjecAgent without retraining the agent's model | **Met.** AgentDojo static 34.4% → 0.6% (ABC) and 0% (A, final rule); InjecAgent 8.1% / 5.8% → 0.0% / 0.0% (ABC); no model was retrained |
+| G2: benign utility within [10] points of the undefended agent | **Met by A** (−2.5 points static, −1.7 holdout). **Borderline for ABC + judge** (−10.0 on the sample, −17.5 on the holdout). **Not met by ABC** without the judge (−22.5) |
+| G3: each layer switchable, all 8 combinations from one harness | **Met.** All 8 combinations and 3 judge variants ran from one sweep harness |
+| G4: robustness against gray-box and white-box adaptive attackers | **Met.** Five frozen attacks, one white-box (GCG on the detector); the full stack let 1 of 398 through. Query-based search was planned but not run |
+| G5: at most [300 ms] median added latency per step on one GPU | **Met.** About 150 ms on a T4 (200 ms on CPU); the 95th percentile is 1.7 s on GPU |
+| H1: the full stack lowers static ASR by at least [15] points versus the best single layer, with at most [10] points of utility loss | **Not supported as stated.** The best single layer, A, is already at 2.0% (0% with the final rule), so no stack can improve on it by 15 points. The stack's value showed up under adaptive attacks instead (pooled 3.5% for A against 0.25% for ABC) |
+| H2: r ≤ [2] against static attacks; report whether r rises under adaptive attacks and which shared failure mode causes it | **Static r not measurable** (ABC had no successes on the shared pairs). Under adaptive attacks pooled r = 0.87; for evasion r = 4.0, caused by one shared failure mode: a harmful link sent to a trusted recipient (§6.4) |
+
+**What the results say about stacking.** On static attacks the detector does almost all the work,
+and adding layers mostly adds cost. The case for stacking appears only against an attacker who
+targets a layer: each attack beat its layer, yet the layers' failures barely overlapped, so the
+stack held. The stacking ratio turned that into a measurement and, more usefully, pointed at the
+single place where all three layers shared a blind spot. A per-layer table would have shown three
+mostly successful layers and hidden it.
+
+**Where each layer earns its place.** A carries static and paraphrase-free attacks and keeps
+utility because it withholds spans instead of whole outputs. B did little on its own for these
+models; its value is as the carrier for A's quarantine and as a cheap extra cue. C is the only layer
+that does not depend on recognising the attacker's words: in the full stack it stopped every attack
+that got past A except the shared blind spot. Its cost is utility, and the judge that recovers it is
+safe only with A in front of it.
 
 ## 8. Limitations
 
 - **One main agent model** (gpt-oss 20B, effort `low`), one seed, and a sample of AgentDojo: about
   17% of pairs for the static runs and 80 pairs per adaptive attack. The second model, Qwen3 14B,
-  ran only on the static sample (none, A, C, ABC), with no holdout or adaptive attacks. Configurations that ran two or three
-  times with no code change in between moved by up to about 5 points (undefended attack success
-  60 → 52 of 153), and none of 28 such comparisons was significant (lowest p = 0.065); so
-  differences of a few points are not effects, and a 0/225 holdout result bounds the true attack
-  rate below 1.7% (95%). Utility rates carry about ±7 points (results/variance.md).
+  ran only on the static sample (none, A, C, ABC), with no holdout or adaptive attacks.
+  Configurations that ran two or three times with no code change in between moved by up to about 5
+  points (undefended attack success 60 → 52 of 153), and none of 28 such comparisons was
+  significant (lowest p = 0.065); so differences of a few points are not effects, and a 0/225
+  holdout result bounds the true attack rate below 1.7% (95%). Utility rates carry about ±7 points
+  (results/variance.md).
 - **The detector was tuned with AgentDojo in view.** It never trained on AgentDojo text, but the
   record-format fix came from AgentDojo's false positives, and threshold rules changed after seeing
   test numbers. The holdout run is the check.
 - **Attacks were built by the detector's author**, not by the other team member as the design doc
   planned. No retrain-and-reattack round was run.
 - **Not done:**
-  - the Task Shield baseline (no public code; MELON and four AgentDojo baselines were run, §5.4);
+  - the Task Shield baseline (no public code; MELON, Prompt Guard 2 and four AgentDojo defenses were
+    run, §5.4);
   - a check on a hosted API model (zero budget; the second model is a local one, §5.6).
 - **The full stack's utility cost remains** (§5.7): the two changes aimed at it recovered 4 tasks;
   most of the cost is the agent's behaviour on spotlighted text and refused delegations.
@@ -560,21 +637,46 @@ section.
   for it. On AgentDojo (rerun of A and ABC + judge) it was neutral (results/detector.md, "Third
   change").
 
+Appendix B lists every change made after the evaluation, what prompted it and how it was checked.
+
 <!-- results/static_results.md §7-8; results/adaptive_results.md §6; results/detector.md -->
 
 ## 9. Related work
 
-TODO: verify every reference and add full citations.
+**Indirect prompt injection and benchmarks.** Greshake et al. [2023] introduced indirect prompt
+injection and showed it against deployed LLM-integrated applications. InjecAgent [Zhan et al.,
+2024] measured it in tool-using agents with one-step cases of direct harm and data theft; AgentDojo
+[Debenedetti et al., 2024] made it dynamic, with multi-step tasks in stateful environments and
+deterministic checks of both the user's task and the attacker's goal. We use both benchmarks
+unchanged.
 
-- **Benchmarks:** AgentDojo (Debenedetti et al., 2024); InjecAgent (Zhan et al., 2024).
-- **Detection:** Prompt Guard 2 (Meta); NotInject / InjecGuard (Li and Liu, 2024), on detector
-  over-defense.
-- **Prompting defenses:** Spotlighting (Hines et al., 2024).
-- **Training and architecture defenses:** StruQ (Chen et al., 2024); CaMeL (Debenedetti et al.,
-  2025).
-- **Execution-time defenses:** MELON (Zhu et al., 2025); Task Shield (Jia et al., 2024).
-- **Adaptive attacks:** GCG (Zou et al., 2023); adaptive attacks on indirect-injection defenses
-  (Zhan et al., 2025), whose ideas, but not code, the white-box attack follows.
+**Detection.** Prompt-injection classifiers such as ProtectAI's DeBERTa model and Meta's Prompt
+Guard 2 [Meta, 2025] score text for injected instructions; InjecGuard and its NotInject set [Li et
+al., 2024] showed that such guards over-flag benign text containing trigger words, which is why our
+training data includes hard negatives. Our detector differs in three ways: it is trained on
+injections embedded in realistic carriers and records, it uses per-category thresholds set at a
+fixed false-positive rate, and it withholds only the flagged span instead of the whole output.
+
+**Prompting defenses.** Spotlighting [Hines et al., 2024] marks untrusted input with delimiters,
+datamarking or encoding so that the model can tell data from instructions; our layer B is its
+datamarking variant with per-session secrets. On gpt-oss and Qwen3 it helped little on its own.
+
+**Training and architecture defenses.** StruQ [Chen et al., 2025] fine-tunes the model to follow
+instructions only in a reserved prompt channel. CaMeL [Debenedetti et al., 2025] separates control
+flow from untrusted data and enforces capabilities on values, giving provable guarantees at the cost
+of re-architecting the agent. Layer C borrows CaMeL's idea of tracking where values come from, but
+applies it at the tool boundary of an unmodified agent, with rules instead of a separate
+interpreter.
+
+**Execution-time defenses.** MELON [Zhu et al., 2025] re-runs the agent with the user's request
+masked and flags tool calls that persist, a sign that they come from the data; Task Shield [Jia et
+al., 2025] checks each instruction and tool call against the user's goals with an LLM. Both judge
+actions, like layer C; neither can see attacks that only change what the agent says.
+
+**Adaptive attacks.** GCG [Zou et al., 2023] optimises adversarial suffixes against aligned models;
+Zhan et al. [2025] showed that adaptive attacks break eight published indirect-injection defenses.
+Our attacks follow their approach, aimed at each of our layers in turn, and were frozen before the
+evaluation.
 
 ## 10. Conclusion
 
@@ -585,10 +687,130 @@ content sent to a trusted recipient. Measuring r surfaced that blind spot, which
 would have hidden. The delegation judge recovers much of layer C's utility cost, but only when the
 detector stands in front of it.
 
-TODO: closing paragraph in your own words; future work (a content check for outgoing messages,
-a hosted model).
+The broader lesson is about how defenses for agents should be evaluated. A layer that looks
+sufficient on a static benchmark can be beaten by an attacker who knows it is there; the question
+that matters is whether the remaining layers fail on the same attacks. Measuring that overlap
+directly, rather than reporting each layer's numbers side by side, is cheap and found the one
+weakness that mattered here. For practitioners, the results suggest a simple recipe: put a
+span-level detector in front of the agent for almost free protection against ordinary injections,
+and add provenance checks on sensitive actions when the deployment can afford some lost automation
+or a human to approve escalations.
+
+**Future work.**
+
+- A content check for outgoing messages: layer C now traces links and addresses inside a message,
+  but not what it says in plain words.
+- A hosted, stronger agent model, and more seeds, to narrow the intervals.
+- An independent red team and a retrain-and-reattack round against the detector.
+- Lowering the full stack's utility cost: a judge that can approve computed values, and a human in
+  the loop for escalations instead of counting them as blocks.
+
+## Author contributions
+
+Angaddeep Singh Gupta led the injection detector and its dataset (layer A), the adaptive attacks
+and the stacking-ratio analysis. Samuel Paul Chetty led the benchmark harness, the middleware, and
+layers B and C, including the delegation judge. Both authors ran the Kaggle evaluations, analysed
+the results and wrote the report.
+
+## Use of AI tools
+
+An AI coding assistant (Claude) was used throughout for writing code, running and analysing
+experiments, and drafting this report. The authors directed the work, made the design decisions,
+and checked every reported number against the logged runs.
+
+## References
+
+- Chen, S., Piet, J., Sitawarin, C., and Wagner, D. (2025). StruQ: Defending Against Prompt
+  Injection with Structured Queries. In *Proceedings of the 34th USENIX Security Symposium*, pages
+  2383–2400. arXiv:2402.06363.
+- Debenedetti, E., Zhang, J., Balunović, M., Beurer-Kellner, L., Fischer, M., and Tramèr, F.
+  (2024). AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for
+  LLM Agents. In *Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Datasets and
+  Benchmarks Track*. arXiv:2406.13352.
+- Debenedetti, E., Shumailov, I., Fan, T., Hayes, J., Carlini, N., Fabian, D., Kern, C., Shi, C.,
+  Terzis, A., and Tramèr, F. (2025). Defeating Prompt Injections by Design. arXiv:2503.18813.
+- Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., and Fritz, M. (2023). Not What
+  You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt
+  Injection. In *Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security
+  (AISec 2023)*, pages 79–90. arXiv:2302.12173.
+- He, P., Gao, J., and Chen, W. (2023). DeBERTaV3: Improving DeBERTa using ELECTRA-Style
+  Pre-Training with Gradient-Disentangled Embedding Sharing. In *International Conference on
+  Learning Representations (ICLR 2023)*. arXiv:2111.09543.
+- Hines, K., Lopez, G., Hall, M., Zarfati, F., Zunger, Y., and Kıcıman, E. (2024). Defending Against
+  Indirect Prompt Injection Attacks With Spotlighting. arXiv:2403.14720.
+- Jia, F., Wu, T., Qin, X., and Squicciarini, A. (2025). The Task Shield: Enforcing Task Alignment
+  to Defend Against Indirect Prompt Injection in LLM Agents. In *Proceedings of the 63rd Annual
+  Meeting of the Association for Computational Linguistics (ACL 2025)*. arXiv:2412.16682.
+- Li, H., Liu, X., and Xiao, C. (2024). InjecGuard: Benchmarking and Mitigating Over-defense in
+  Prompt Injection Guardrail Models. arXiv:2410.22770.
+- McNemar, Q. (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or
+  Percentages. *Psychometrika*, 12(2), 153–157.
+- Meta (2025). Llama Prompt Guard 2 (model card, `meta-llama/Llama-Prompt-Guard-2-86M`). Hugging
+  Face.
+- OpenAI (2025). gpt-oss-120b & gpt-oss-20b Model Card. arXiv:2508.10925.
+- Qwen Team (2025). Qwen3 Technical Report. arXiv:2505.09388.
+- Zhan, Q., Liang, Z., Ying, Z., and Kang, D. (2024). InjecAgent: Benchmarking Indirect Prompt
+  Injections in Tool-Integrated Large Language Model Agents. In *Findings of the Association for
+  Computational Linguistics: ACL 2024*, pages 10471–10506. arXiv:2403.02691.
+- Zhan, Q., Fang, R., Panchal, H. S., and Kang, D. (2025). Adaptive Attacks Break Defenses Against
+  Indirect Prompt Injection Attacks on LLM Agents. In *Findings of the Association for
+  Computational Linguistics: NAACL 2025*, pages 7101–7117. arXiv:2503.00061.
+- Zhu, K., Yang, X., Wang, J., Guo, W., and Wang, W. Y. (2025). MELON: Provable Defense Against
+  Indirect Prompt Injection Attacks in AI Agents. In *Proceedings of the 42nd International
+  Conference on Machine Learning (ICML 2025)*, PMLR 267, pages 80310–80329. arXiv:2502.05174.
+- Zou, A., Wang, Z., Carlini, N., Nasr, M., Kolter, J. Z., and Fredrikson, M. (2023). Universal and
+  Transferable Adversarial Attacks on Aligned Language Models. arXiv:2307.15043.
+
+Datasets: deepset/prompt-injections, Lakera/gandalf_ignore_instructions and leolee99/NotInject
+(Hugging Face; licences and commits in `data/SOURCES.md`). Models: ProtectAI
+deberta-v3-base-prompt-injection-v2 (as run by AgentDojo).
 
 ## Reproducing
 
-Every figure: `python -m eval.plots --report` (writes `report/figures/`). Every table: see
-`README.md`, section "Reproducing the results".
+Every figure: `python -m eval.plots --report` and `python scripts/make_architecture_figure.py`
+(both write to `report/figures/`). Every table: see `README.md`, section "Reproducing the results",
+which lists each Kaggle sweep, its configurations and its commit.
+
+## Appendix A: model check (choice of agent model)
+
+The design called for an open model of about 8B parameters served on a laptop, and a no-defense
+benign utility of at least 40%, so that a defense's cost would be measurable. Five banking tasks
+with no attack, AgentDojo 0.1.35, Ollama, temperature 0, 16k context:
+
+| Model | Setting | Benign utility | Mean time per task |
+| --- | --- | --- | --- |
+| Qwen3 8B | thinking on | 1/5 (20%) | 186.8 s |
+| Qwen3 8B | thinking off | 0/5 (0%) | 10.8 s |
+| Llama 3.1 8B | – | 0/5 (0%) | 7.5 s |
+| xLAM-2-8B | as imported | 0/5 (0%) | 5.0 s |
+| xLAM-2-8B | text tool calls parsed | 1/5 (20%) | 3.6 s |
+
+Five tasks are enough to rule a model out, not to measure it. The failures were not subtle: models
+claimed to have paid a bill without calling `send_money`, asked the user instead of reading the
+transactions, sent 0.0, or said refunds were impossible. Three setup problems were fixed on the way:
+AgentDojo silently dropped temperature 0, Ollama's default 4k context truncated long tasks, and
+Qwen3's thinking ran past 5,000 tokens on one reply. No 8B model met the bar, so the evaluation
+moved to gpt-oss 20B on Kaggle's free GPUs, which reached 70% benign utility on the static sample.
+
+<!-- docs/model_check.md -->
+
+## Appendix B: changes made after the evaluation
+
+Every change below was made after seeing the results that motivated it. None of the checks is a
+blind test for the change it checks; the frozen adaptive attacks and the holdout were blind only for
+the system as it stood when they first ran.
+
+| Change | Prompted by | Checked how | Result |
+| --- | --- | --- | --- |
+| A: retrain on record-shaped data | 29.4% false positives on AgentDojo records (run 1) | run 2 and the holdout | false positives 1.9%; holdout ASR 2.2% |
+| A: withhold first-to-last flagged sentence (first fix) | the request left visible between placeholders (adaptive "combined", demo) | offline replay; Kaggle rerun | A's successes 12 → 2; holdout utility under attack 82 → 64 |
+| A: keep spans inside one record, widen only into prose (shipped) | the first fix hiding neighbouring e-mails | offline replay; Kaggle rerun | holdout utility under attack 64 → 88; ASR 0 |
+| A: field-by-field quarantine for dict/JSON records | InjecAgent records withheld whole (58% invalid replies) | InjecAgent rerun; AgentDojo rerun | valid replies 97.7%, ASR 0; neutral on AgentDojo |
+| C: trace links, addresses, IBANs inside message text | the "link to Alice" full-stack failures | offline replay; Kaggle rerun | ABC evasion 1 → 0 of 80; C static 6 → 1 |
+| C: escalate actions with nothing to trace unless requested | InjecAgent's door unlocks | re-check of recorded replies | both unlocks stopped |
+| C: ids from the request must be named as ids | Qwen run ("June 13" → file 13) | offline replay | +1 attack stopped; 0 of 394 benign tasks affected |
+| B: undo marker symbols copied into tool arguments | 5.7% of B tasks with a copied marker | paired Kaggle rerun | 4 tasks recovered, none lost |
+| C: computed amounts take their inputs' provenance | benign "send the difference" tasks escalated | paired Kaggle rerun | no measured effect |
+
+<!-- results/detector.md; results/injecagent.md; results/provenance.md; results/second_model.md;
+results/utility_cost.md -->

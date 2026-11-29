@@ -7,7 +7,7 @@ quarantine (B), and an action-consistency checker that traces where each sensiti
 came from (C). We evaluate on AgentDojo whether the stack beats any single layer, and whether the
 layers fail on the same attacks, including against adaptive attackers.
 
-- Report draft: [report/report_draft.md](report/report_draft.md)
+- Report: [report/report.md](report/report.md)
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
   [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md), [utility cost](results/utility_cost.md)
@@ -163,6 +163,7 @@ Tables, tests and figures from the logged sweeps:
 .venv/bin/python -m eval.plots runs/sweeps/<sweep>.json   # per sweep: tables, McNemar, r, figures
 .venv/bin/python -m eval.adaptive                         # adaptive table, tests, r, heatmap
 .venv/bin/python -m eval.plots --report                   # every report figure -> report/figures/
+.venv/bin/python scripts/make_architecture_figure.py      # the architecture figure (fig0)
 .venv/bin/python scripts/replay_judge.py runs/sweeps/kaggle-gptoss-10x4-v2.json --config-name C \
     --model qwen3-8b-16k --reasoning-effort none --with-detector  # judge replay, delegation_judge.md §3
 ```
@@ -216,7 +217,7 @@ no defense, A and ABC, printing every layer's decision at every step:
 | `data/` | Detector dataset scripts' outputs (raw data is gitignored) |
 | `scripts/` | Utilities: dataset building, attack generation, judge replay, `demo.py` |
 | `results/` | Write-ups of every result, with copies of each sweep's tables and figures |
-| `report/` | Report draft and its figures |
+| `report/` | Final report and its figures |
 | `kaggle/` | The Kaggle notebook that ran the sweeps |
 | `docs/` | Notes written during the build |
 | `tests/` | Unit tests |
