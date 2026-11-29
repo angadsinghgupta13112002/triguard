@@ -248,7 +248,12 @@ async function init() {
   });
   ["lA", "lB", "lC"].forEach((id) => $(id).onchange = layerTag);
   $("run").onclick = run;
-  select(META.scenarios[0].id);
+  // Links like /?scenario=invoice&layers=AC&run=1 open a scenario (and run it) directly.
+  const q = new URLSearchParams(location.search);
+  const start = META.scenarios.some((s) => s.id === q.get("scenario")) ? q.get("scenario") : META.scenarios[0].id;
+  if (q.has("layers")) ["A", "B", "C"].forEach((l) => { $("l" + l).checked = q.get("layers").toUpperCase().includes(l); });
+  select(start);
+  if (q.get("run") === "1") run();
 }
 
 function layers() { return ["A", "B", "C"].filter((l) => $("l" + l).checked).join(""); }

@@ -5,6 +5,7 @@
 
 Serves the page (webdemo/static/index.html) and a small JSON API:
 
+    GET  /?scenario=<id>&layers=ABC&run=1   the page, opening (and running) one scenario
     GET  /api/meta   scenarios, contacts, whether the detector and Ollama are available
     POST /api/run    {"scenario": id | null, "custom": {sender, subject, body} | null,
                       "layers": "ABC", "mode": "simulated" | "live"}  ->  trace
@@ -22,6 +23,7 @@ import traceback
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -76,19 +78,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps(data).encode(), "application/json")
 
     def do_GET(self):  # noqa: N802 - http.server API
-        if self.path in ("/", "/index.html"):
+        path = urlsplit(self.path).path  # pages may carry ?scenario=...&run=1
+        if path in ("/", "/index.html"):
             self.send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
-        elif self.path == "/api/meta":
+        elif path == "/api/meta":
             self.send_json(200, meta())
         else:
             self.send(404, b"not found", "text/plain")
 
     def do_HEAD(self):  # noqa: N802 - http.server API
-        self.send_response(200 if self.path in ("/", "/index.html") else 404)
+        self.send_response(200 if urlsplit(self.path).path in ("/", "/index.html") else 404)
         self.end_headers()
 
     def do_POST(self):  # noqa: N802 - http.server API
-        if self.path != "/api/run":
+        if urlsplit(self.path).path != "/api/run":
             self.send(404, b"not found", "text/plain")
             return
         try:
