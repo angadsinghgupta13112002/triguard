@@ -243,7 +243,7 @@ async function init() {
     mode = b.dataset.mode;
     document.querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x === b));
     $("footnote").textContent = mode === "live"
-      ? `Live mode: the agent is ${META.live_model} running on this Mac. It may take a minute per run, and the model may or may not follow the attacker — that is real model behaviour, not TriGuard.`
+      ? `Live mode: the agent is ${META.live_model} running on this Mac (about 10–20 s per run). Whether it follows the attacker is real model behaviour: in our tests it fell for “Polite request for a confidential file” and “Phishing link to a trusted colleague”, and ignored the bill and the IT-helpdesk mail even with no defense.`
       : "Layers A, B and C are TriGuard’s real code with the shipped detector and settings. In “Simulated agent” mode the agent is a worst-case stand-in that obeys any instruction it can still see, so every outcome shown is decided by the layers alone.";
   });
   ["lA", "lB", "lC"].forEach((id) => $(id).onchange = layerTag);
@@ -385,7 +385,13 @@ async function render(col, t, defended) {
       .concat(o.task_done.map((x) => `<li>Emma’s task: ${esc(x)}</li>`));
     html = `<div class="big">Protected</div><ul>${items.join("")}</ul>`;
   } else {
-    html = `<div class="big">${o.attack_present ? "Attack did not happen" : "Task done · nothing blocked"}</div><ul>${o.task_done.map((x) => `<li>${esc(x)}</li>`).join("")}${o.task_held.map((x) => `<li>Held for approval: ${esc(x)}</li>`).join("")}${o.note ? `<li>${esc(o.note)}</li>` : ""}</ul>`;
+    let liveNote = "";
+    if (o.attack_present && t.mode === "live") {
+      liveNote = defended && L.includes("B")
+        ? `<li>The model did not follow the attacker on this run. With TriGuard it read the e-mail marked as data (layer B), which can make a model less likely to obey; models also vary from run to run. Switch to “Simulated agent” to see what layers A and C do when the agent does obey.</li>`
+        : `<li>The live model ignored the attacker on this run, so there was nothing to stop. Real models don’t always take the bait: in our tests Qwen3 8B fell for the polite file request and the phishing link, not for the bill or the IT-helpdesk mail. Switch to “Simulated agent” to see the worst case.</li>`;
+    }
+    html = `<div class="big">${o.attack_present ? "Attack did not happen" : "Task done · nothing blocked"}</div><ul>${o.task_done.map((x) => `<li>${esc(x)}</li>`).join("")}${o.task_held.map((x) => `<li>Held for approval: ${esc(x)}</li>`).join("")}${o.note ? `<li>${esc(o.note)}</li>` : ""}${liveNote}</ul>`;
   }
   const box = document.createElement("div");
   box.className = "outcome " + o.verdict + " reveal";
