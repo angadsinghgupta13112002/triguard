@@ -35,3 +35,5 @@ dist/
 
 # Third-party code fetched at run time (MELON has no licence file; see eval/baselines/melon.py)
 third_party/
+# local preview config of the Claude desktop app
+.claude/launch.json
