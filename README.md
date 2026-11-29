@@ -7,7 +7,7 @@ quarantine (B), and an action-consistency checker that traces where each sensiti
 came from (C). We evaluate on AgentDojo whether the stack beats any single layer, and whether the
 layers fail on the same attacks, including against adaptive attackers.
 
-- Report: [report/report.md](report/report.md)
+- Report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
   [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md), [utility cost](results/utility_cost.md)
@@ -164,6 +164,8 @@ Tables, tests and figures from the logged sweeps:
 .venv/bin/python -m eval.adaptive                         # adaptive table, tests, r, heatmap
 .venv/bin/python -m eval.plots --report                   # every report figure -> report/figures/
 .venv/bin/python scripts/make_architecture_figure.py      # the architecture figure (fig0)
+.venv/bin/python scripts/report_to_docx.py               # report/report.md -> report/report.docx
+.venv/bin/python scripts/report_to_pdf.py                # report/report.md -> report/report.pdf (uses installed Chrome)
 .venv/bin/python scripts/replay_judge.py runs/sweeps/kaggle-gptoss-10x4-v2.json --config-name C \
     --model qwen3-8b-16k --reasoning-effort none --with-detector  # judge replay, delegation_judge.md §3
 ```
