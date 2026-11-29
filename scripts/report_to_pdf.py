@@ -37,6 +37,9 @@ ul, ol { margin: 0 0 7pt; padding-left: 20pt; }
 li { margin: 0 0 4pt; text-align: justify; }
 li > ul { margin-top: 4pt; }
 code { font-family: Consolas, Menlo, monospace; font-size: 9.5pt; }
+pre { background: #F4F2EC; border: 0.5pt solid #D9D4C7; border-radius: 4pt; padding: 6pt 8pt;
+  margin: 4pt 0 8pt; white-space: pre-wrap; break-inside: avoid; break-after: avoid; }
+li > p { margin: 3pt 0; }
 table { width: 100%; border-collapse: collapse; margin: 4pt 0 9pt; font-size: 9pt;
   line-height: 1.25; }
 table.keep { break-inside: avoid; }
@@ -70,10 +73,9 @@ def inline(text: str) -> str:
     return "".join(out)
 
 
-def to_html(md_path: Path) -> str:
-    """The report as one HTML page."""
-    lines = re.sub(r"<!--.*?-->", "", md_path.read_text(), flags=re.S).splitlines()
-    out, buf, i, title_done, in_front = [], [], 0, False, True
+def render(lines: list[str], md_path: Path, top: bool = False) -> list[str]:
+    """HTML for a block of Markdown lines (the whole document when `top`)."""
+    out, buf, i, title_done, in_front = [], [], 0, not top, top
 
     def flush():
         if buf:
@@ -84,7 +86,17 @@ def to_html(md_path: Path) -> str:
         line, s = lines[i], lines[i].strip()
         if not s:
             flush()
-        elif line.startswith("# ") and not title_done:
+        elif s.startswith("```"):
+            flush()
+            code = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code.append(lines[i])
+                i += 1
+            indent = min((len(c) - len(c.lstrip()) for c in code if c.strip()), default=0)
+            out.append("<pre><code>" + html.escape("\n".join(c[indent:] for c in code))
+                       + "</code></pre>")
+        elif top and line.startswith("# ") and not title_done:
             flush()
             out.append(f"<h1>{inline(line[2:].strip())}</h1>")
             title_done = True
@@ -95,7 +107,7 @@ def to_html(md_path: Path) -> str:
         elif line.startswith("### "):
             flush()
             out.append(f"<h3>{inline(line[4:].strip())}</h3>")
-        elif in_front and title_done:
+        elif top and in_front and title_done:
             flush()
             out.append(f'<p class="sub">{inline(s)}</p>')
         elif s.startswith("!["):
@@ -155,24 +167,44 @@ def to_html(md_path: Path) -> str:
             continue
         elif re.match(r"^\d+\. ", line):
             flush()
+            first = int(re.match(r"^(\d+)", line).group(1))
             items = []
             while i < len(lines) and re.match(r"^\d+\. ", lines[i]):
-                item = [re.sub(r"^\d+\.\s+", "", lines[i].strip())]
+                block = [re.sub(r"^\d+\.\s+", "", lines[i])]
                 i += 1
-                while (i < len(lines) and lines[i].strip() and lines[i].startswith("   ")
-                       and not re.match(r"^\d+\. ", lines[i])):
-                    item.append(lines[i].strip())
+                # the item runs on while lines are blank or indented (text, sub-lists, code)
+                while i < len(lines) and (not lines[i].strip() or lines[i].startswith("   ")):
+                    if not lines[i].strip() and not (i + 1 < len(lines)
+                                                     and lines[i + 1].startswith("   ")):
+                        break
+                    block.append(lines[i][3:] if lines[i].startswith("   ") else "")
                     i += 1
-                items.append(f"<li>{inline(' '.join(item))}</li>")
-            out.append(f"<ol>{''.join(items)}</ol>")
+                body = "".join(render(block, md_path))
+                if body.count("<p>") == 1 and body.startswith("<p>"):
+                    body = body[3:].replace("</p>", "", 1)
+                items.append(f"<li>{body}</li>")
+                while i < len(lines) and not lines[i].strip():
+                    if i + 1 < len(lines) and re.match(r"^\d+\. ", lines[i + 1]):
+                        i += 1
+                    else:
+                        break
+            start = f' start="{first}"' if first != 1 else ""
+            out.append(f"<ol{start}>{''.join(items)}</ol>")
             continue
         else:
             buf.append(s)
         i += 1
     flush()
-    title = "TriGuard: Stacking Three Cheap Defenses Against Indirect Prompt Injection"
+    return out
+
+
+def to_html(md_path: Path) -> str:
+    """The document as one HTML page."""
+    lines = re.sub(r"<!--.*?-->", "", md_path.read_text(), flags=re.S).splitlines()
+    body = "".join(render(lines, md_path, top=True))
+    title = html.escape(next((x[2:].strip() for x in lines if x.startswith("# ")), "Document"))
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{CSS}</style></head><body>{''.join(out)}</body></html>")
+            f"<style>{CSS}</style></head><body>{body}</body></html>")
 
 
 def main(argv=None) -> int:
