@@ -7,8 +7,9 @@ quarantine (B), and an action-consistency checker that traces where each sensiti
 came from (C). We evaluate on AgentDojo whether the stack beats any single layer, and whether the
 layers fail on the same attacks, including against adaptive attackers.
 
-- Report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
-- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (11 main slides plus 11 backup, speaker notes included)
+- Report for submission (APA, 4–5 pages): [Word](report/apa/TriGuard_report_APA.docx) and [PDF](report/apa/TriGuard_report_APA.pdf), built from [report/apa/report_apa.md](report/apa/report_apa.md) by `scripts/apa_report.py`
+- Full technical report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
+- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (4 slides, 15 minutes, speaker notes included; script in [presentation/SPEAKER_SCRIPT.pdf](presentation/SPEAKER_SCRIPT.pdf))
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
   [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md), [utility cost](results/utility_cost.md)
