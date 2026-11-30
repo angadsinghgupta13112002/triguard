@@ -8,7 +8,7 @@ came from (C). We evaluate on AgentDojo whether the stack beats any single layer
 layers fail on the same attacks, including against adaptive attackers.
 
 - Report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
-- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (17 slides, speaker notes included)
+- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (17 main slides plus 7 backup, speaker notes included)
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
   [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md), [utility cost](results/utility_cost.md)

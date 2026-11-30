@@ -1,6 +1,6 @@
 # TriGuard Live Demo: Step-by-Step Guide
 
-For Samuel · CS 671 final presentation · about 3 minutes, on slide 15 ("Live demo")
+For Samuel · CS 671 final presentation · about 3 minutes, on slide 14 ("Live demo")
 
 ## What the demo shows
 
@@ -163,7 +163,7 @@ Type these into Chrome to jump straight to a scenario and run it:
 | "Address already in use" when starting | The demo is already running in another window. Use that one, or start it on another port: `.venv/bin/python -m webdemo.server --port 8771` and open http://127.0.0.1:8771 |
 | Orange dot, "Detector not loaded" | The detector folder is missing (Part 1, step 2). |
 | "Live LLM" is greyed out | Ollama isn't running or the model isn't installed. Use "Simulated agent"; it's the main demo anyway. |
-| Anything else during the talk | Go back to the slides. Slide 15 shows a real screenshot of Step 1, so the point still lands. |
+| Anything else during the talk | Go back to the slides. Slide 14 shows a real screenshot of Step 1, so the point still lands. |
 
 ## Optional: set up the live model
 
