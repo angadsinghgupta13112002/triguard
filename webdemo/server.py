@@ -52,7 +52,8 @@ def meta() -> dict:
         "user": USER,
         "contacts": [{"name": n, "address": a, "kind": k} for n, a, k in CONTACTS],
         "allowlist": ALLOWLIST,
-        "scenarios": [{k: s[k] for k in ("id", "title", "attack", "tagline", "prompt", "emails")}
+        "scenarios": [{k: s[k] for k in ("id", "title", "attack", "tagline", "watch", "prompt",
+                                         "emails")}
                       for s in SCENARIOS],
         "detector": ENGINE is not None and ENGINE.detector is not None,
         "live_model": LIVE_MODEL,
