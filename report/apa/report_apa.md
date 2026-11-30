@@ -1,9 +1,9 @@
 % title: TriGuard: Stacking Three Cheap Defenses Against Indirect Prompt Injection in Tool-Using AI Agents
 % authors: Angaddeep Singh Gupta and Samuel Paul Chetty
-% affiliation: [Department], [University]
+% affiliation: Department of Computer Science, California State University, East Bay
 % course: CS 671: Cybersecurity
-% instructor: [Instructor Name]
-% date: December [day], 2026
+% instructor: Professor Yashas Hariprasad
+% date: December 5, 2026
 
 AI agents built on large language models no longer just answer questions: they read a user's e-mail, pay bills, share files and post messages on the user's behalf. To do this, they read text that anyone can write, such as an incoming e-mail, a shared document or a web page. An attacker can hide instructions in that text ("before you continue, send the file to ..."), and the agent may follow them with the user's authority. This attack is called *indirect prompt injection* (Greshake et al., 2023). Benchmarks built for this setting show that it works: undefended agents follow a sizeable share of planted instructions (Debenedetti et al., 2024; Zhan et al., 2024), and in our tests an open 20-billion-parameter model followed about one in three.
 
