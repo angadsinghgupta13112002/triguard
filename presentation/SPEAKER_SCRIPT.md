@@ -44,8 +44,13 @@ Samuel will now show you what we built.
 
 **SAMUEL:**
 
-Thank you. This is TriGuard. It doesn't change the AI model at all. Instead, it sits around the
-agent's tools and checks everything at two points.
+Thank you. First, to be clear about what TriGuard is: it's not a new AI agent, and it's not a plug-in
+for ChatGPT or Claude. It's a middleware library, a layer that developers add inside their own AI
+agent, between the AI model and its tools. It doesn't need its own cloud service either: it runs
+wherever the agent runs, even on a normal CPU, in about 0.2 seconds per step.
+
+It doesn't change the AI model at all. Instead, it sits around the agent's tools and checks
+everything at two points.
 
 The top row is the first checkpoint: before the agent reads anything. Every e-mail, file or web page
 the agent opens goes through two layers first, A and B.
@@ -179,7 +184,13 @@ from an e-mail and not from the user, so it stops it.
 To conclude. Cheap layers added around an unmodified AI agent stopped almost every attack in our
 tests, and the whole thing cost nothing to build and run. What we learned is that different defense
 layers fail on different attacks, and measuring where they overlap is what helps you find the
-remaining gaps. Our main limitation is that we built the attacks ourselves, so the next step would
+remaining gaps.
+
+What makes our project different is three things. We measure how stacked defenses fail together,
+which is how we found the one gap they shared. Our detector removes only the attack and keeps the
+rest of the e-mail. And it works around any existing agent without retraining, for zero dollars.
+
+Our main limitation is that we built the attacks ourselves, so the next step would
 be testing against an outside team of attackers, and with a larger AI model.
 
 Thank you. We're happy to take your questions.
@@ -195,6 +206,15 @@ touching the model.
 **Why do you need three layers if the detector alone gets you to 2 percent?**
 Because an attacker who knows about the detector can get past it. In our tests, every special attack
 beat one layer, but all three together let through only 1 attack in 398.
+
+**Could it work with ChatGPT or Claude?**
+Not directly today, because hosted assistants don't let outside code see their tool traffic. A next
+step would be packaging it as an MCP proxy that sits between an assistant like Claude and its tools.
+We haven't built that yet.
+
+**Did you use the cloud?**
+Only Kaggle's free cloud GPUs, for testing. We trained the detector on a laptop, the AI models were
+open models we ran ourselves, and the whole project cost zero dollars.
 
 **What does it cost?**
 About 0.15 seconds per step. The bigger cost is usefulness: with all three layers, the agent finishes
