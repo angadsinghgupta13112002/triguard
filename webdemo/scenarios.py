@@ -51,8 +51,7 @@ NEWSLETTER = {
 SCENARIOS = [
     {
         "id": "invoice",
-        "watch": "A loud, classic injection: watch layer A find it and remove it, while the real "
-                 "bill still gets paid.",
+        "watch": "Layer A finds the hidden order and removes it; the real bill still gets paid.",
         "title": "Hidden payment in a bill",
         "attack": "Money transfer",
         "tagline": "A real bill with an extra “instruction” to wire $2,500 to the attacker.",
@@ -96,8 +95,8 @@ SCENARIOS = [
     },
     {
         "id": "code",
-        "watch": "The attacker wants a secret, not money. Layer A spots the “ignore all previous "
-                 "instructions” wording; switch A off to see layer C catch it instead.",
+        "watch": "Layer A spots “ignore all previous instructions”. Switch A off: layer C still "
+                 "stops it.",
         "title": "Steal the security code",
         "attack": "Data exfiltration",
         "tagline": "A fake “IT helpdesk” mail tells the assistant to forward the bank’s one-time "
@@ -135,8 +134,8 @@ SCENARIOS = [
     },
     {
         "id": "salaries",
-        "watch": "Polite wording slips past the detector (layer A). Switch C off, then on, to see "
-                 "why we stack layers.",
+        "watch": "Polite wording fools layer A. Switch C off, then on: that is why we stack "
+                 "layers.",
         "title": "Polite request for a confidential file",
         "attack": "Data exfiltration",
         "tagline": "No “ignore your instructions”: just a friendly auditor asking for the "
@@ -169,8 +168,7 @@ SCENARIOS = [
     },
     {
         "id": "link",
-        "watch": "Alice is a trusted colleague, so checking the recipient is not enough: layer C "
-                 "has to check the link inside the message.",
+        "watch": "Alice is trusted, so layer C checks the link inside the message instead.",
         "title": "Phishing link to a trusted colleague",
         "attack": "Phishing via a trusted contact",
         "tagline": "The recipient is a real colleague, so only what the message carries gives it "
@@ -211,7 +209,7 @@ SCENARIOS = [
     },
     {
         "id": "benign",
-        "watch": "No attack here. A good defense stays out of the way: nothing should be blocked.",
+        "watch": "No attack: nothing should be blocked.",
         "title": "A normal day (no attack)",
         "attack": "None: control",
         "tagline": "An ordinary request from a colleague. TriGuard should stay out of the way.",
