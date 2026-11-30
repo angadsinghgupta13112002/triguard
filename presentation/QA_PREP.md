@@ -119,37 +119,77 @@ cost zero dollars."
 | SciPy and matplotlib | Statistics and figures |
 | Python's built-in web server, Google Chrome | The live demo |
 
+### 9. How do we connect TriGuard to an agent?
+
+**Say this:** "TriGuard connects inside the agent's tool loop with two hooks. Before any tool runs,
+it checks the action. After any tool returns, it cleans the text before the AI reads it. A developer
+adds about ten lines of code. We connected it to AgentDojo and InjecAgent with small adapters,
+without changing either benchmark."
+
+The code a developer adds:
+
+```
+config = TriGuardConfig.load("config/triguard.yaml")
+guard = TriGuard(config, user_prompt=user_request,
+                 allowlist=saved_contacts,
+                 detector=load_detector(config),
+                 action_check=load_action_check(config))
+system_prompt += guard.system_prompt_addition() or ""
+
+decision = guard.on_tool_call(call)    # before the tool runs
+if decision.action == "escalate":
+    ask_user(decision.message)         # held for the user
+else:
+    safe = guard.on_tool_result(call, run_tool(call))
+    give_to_model(safe.text)           # AI reads only clean text
+```
+
+- **Hook 1, before a tool runs:** `guard.on_tool_call()` is layer C. It asks whether each important
+  value came from the user. If so, the tool runs. If not, the action is held for the user.
+- **Hook 2, after a tool returns:** `guard.on_tool_result()` is layers A and B. A removes the attack
+  text, B marks the rest as data, and the AI reads only that cleaned text.
+- **Plus one line in the instructions:** `guard.system_prompt_addition()` tells the AI how to read
+  the marked data.
+- A new session starts for each user task, with the user's request and saved contacts, so layer C
+  knows which values are trusted.
+- **Built-in safety:** if a layer crashes or takes too long, TriGuard fails closed (it blocks the
+  action or withholds the text), and every decision is written to a log.
+- **In our project:** small adapters (in the `triguard/adapters` folder) add the two hooks to the
+  tool runners of AgentDojo and InjecAgent; the live demo uses the same hooks.
+- **Claude or ChatGPT:** not built yet. The planned route is an MCP proxy that runs the same two
+  hooks between the assistant and its tools.
+
 ## Other questions the professor might ask
 
-### 9. Why not just retrain the AI model?
+### 10. Why not just retrain the AI model?
 
 **Say this:** "Most teams use AI models they can't retrain. TriGuard works around any existing agent
 without touching the model."
 
-### 10. Why three layers if the detector alone gets you to 2 percent?
+### 11. Why three layers if the detector alone gets you to 2 percent?
 
 **Say this:** "Because an attacker who knows about the detector can get past it. In our tests, every
 special attack beat one layer, but all three together let through only 1 attack in 398."
 
-### 11. What does it cost?
+### 12. What does it cost?
 
 **Say this:** "About 0.15 seconds per step. The bigger cost is usefulness: with all three layers,
 the agent finishes 60 percent of normal tasks, compared with 70 percent with no defense, because
 layer C sometimes holds honest actions for the user to approve."
 
-### 12. What can't it stop?
+### 13. What can't it stop?
 
 **Say this:** "An attack that only changes what the agent says, without taking any action, because
 layer C only checks actions. And since we built the test attacks ourselves, an outside team might
 find new ones."
 
-### 13. How does it compare with other defenses?
+### 14. How does it compare with other defenses?
 
 **Say this:** "We ran six published defenses on the same tasks. Our detector let through the fewest
 attacks and kept the agent the most useful. For example, MELON let 1.9 percent through and Meta's
 Prompt Guard 2 let 10.9 percent through."
 
-### 14. Did the detector see the test data during training?
+### 15. Did the detector see the test data during training?
 
 **Say this:** "No. A script checks that no benchmark text appears in our training data, and we also
 tested on 57 tasks we never looked at while building it."
