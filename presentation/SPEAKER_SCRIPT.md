@@ -1,40 +1,215 @@
 # TriGuard Final Presentation: Speaker Script
 
-CS 671 · Angaddeep Singh Gupta and Samuel Paul Chetty · what to say on each slide
+CS 671 · Angaddeep Singh Gupta and Samuel Paul Chetty · read it as written
 
-## Overview
+Everything below is word for word. **ANGADDEEP:** and **SAMUEL:** show who speaks. Lines in
+*[square brackets]* are actions, not words to say. Total time is about 14 minutes.
 
-The course allows at most 4 slides and 15 minutes, with both of us presenting in person. The talk follows one story: the problem and our goal, what we built, what we achieved, then the live demo and conclusion.
-
-| Slide | Title | Presenter | Time |
-| --- | --- | --- | --- |
-| 1 | AI agents obey instructions hidden in what they read | Angaddeep | 2 min 30 s |
-| 2 | TriGuard: three cheap layers around any AI agent | Samuel, with Angaddeep on layer A | 3 min 30 s |
-| 3 | Attacks blocked, assistant still useful | Samuel on the numbers, Angaddeep on the insight and challenges | 3 min 30 s |
-| 4 | Same attack, without and with TriGuard | Angaddeep drives, Samuel narrates | 4 min 30 s, then questions |
-
-Total about 14 minutes, which leaves about a minute of slack inside the 15-minute limit. If you run long, shorten the demo to scenarios 1 and 3. The script is a guide, not something to read word for word.
+Before class: in the project folder, run `.venv/bin/python -m webdemo.server`, open
+`http://127.0.0.1:8770` in Chrome, and leave that tab open next to the slides.
 
 ## Slide 1: AI agents obey instructions hidden in what they read
 
-**Presenter:** Angaddeep · **Time:** about 2 min 30 s
+**ANGADDEEP:**
 
-Introduce yourselves and the project in one line: TriGuard, a defense for AI agents. Then the problem. AI assistants no longer just answer questions: they send e-mail, pay bills and share files, and to do that they read text anyone can write. Walk through the example on the left: the user asks the agent to pay a bill; the bill file contains a hidden instruction to send money to the attacker's account. The model reads it as part of its input and may follow it. This is indirect prompt injection: the attacker never talks to the agent, they only control data it reads. It works: with no defense, the open AI model we used followed 34% of the planted attacks in the benchmark. The strongest existing fixes retrain the model or redesign the agent, which most teams can't do. Our goal: block these hijacked actions with cheap layers added around an unmodified agent, keep it useful, keep it free to run, and answer a research question: when you stack several weak defenses, do they fail on the same attacks or on different ones? Our attacker can write any content the agent reads and, in our hardest tests, knows exactly how TriGuard works.
+Good morning, everyone. I'm Angaddeep Singh Gupta, and this is Samuel Paul Chetty. Our project is
+TriGuard, a defense that stops AI agents from being hijacked.
+
+AI assistants today don't just answer questions anymore. They read your e-mail, pay your bills,
+share your files and send messages for you. To do that, they read text that anyone in the world
+can write: an e-mail someone sent you, a document someone shared, a web page.
+
+Here is the problem. Look at the example on the left. The user asks the AI agent something simple:
+"Please pay this bill." The agent opens the bill file. But an attacker has hidden a sentence inside
+that bill, the one highlighted in orange, telling the agent to send money to the attacker's bank
+account. The AI reads that sentence as part of its input, and it may simply follow it.
+
+This attack is called indirect prompt injection. The attacker never talks to the AI. They only
+plant instructions in the content the AI reads.
+
+And it works. In our tests, with no defense, the AI agent obeyed 34 percent of these planted
+attacks. That is one in three.
+
+The strongest fixes that exist today require retraining the AI model or redesigning the whole
+agent, which most teams simply can't do.
+
+So our goal was this: block these hijacked actions with cheap layers added around an existing agent,
+without retraining the model. Keep the agent useful, so it still does the user's real work. Keep it
+free to run. And answer one research question: if you stack several weak defenses together, do they
+fail on the same attacks, or on different ones?
+
+Samuel will now show you what we built.
 
 ## Slide 2: TriGuard: three cheap layers around any AI agent
 
-**Presenter:** Samuel, with Angaddeep on layer A · **Time:** about 3 min 30 s
+**SAMUEL:**
 
-TriGuard does not touch the AI model; it wraps the agent's tools at two checkpoints. Top row, before the agent reads anything. Layer A is our detector (Angaddeep): we built 6,613 training documents from public attack datasets plus our own generator, which hides attacks for 40 attacker goals in e-mails, web pages and records, and fine-tuned DeBERTa-v3-small, a small open model, in 17 minutes on a laptop. Each kind of tool has its own alarm level, set so at most 2% of normal text is flagged; on held-out data it catches 93% of attacks with 1% false alarms. Crucially it removes only the attack sentences, so the rest of the e-mail stays usable. Layer B, spotlighting (Samuel): tool text is wrapped in tags with a secret id and its spaces replaced by a marker, so the model can tell data from the user's words. Bottom row, before the agent acts. Layer C traces every important value of a sensitive action, such as the recipient of a payment, back to its source: from the user's request or saved contacts, it runs; only from an e-mail or file, or made up, it is held for the user. Because honest requests like "pay the bill in this file" also take values from a file, an optional AI judge checks whether the user pointed at that file; it never sees the file's text, so it can't be tricked by it. Each layer has its own switch, a small adapter plugs it into an agent, it fails safe, and every decision is logged. Everything used free tools: Python with 199 tests, open models served with Ollama, and Kaggle's free GPUs.
+Thank you. This is TriGuard. It doesn't change the AI model at all. Instead, it sits around the
+agent's tools and checks everything at two points.
+
+The top row is the first checkpoint: before the agent reads anything. Every e-mail, file or web page
+the agent opens goes through two layers first, A and B.
+
+The bottom row is the second checkpoint: before the agent acts. Every sensitive action, like sending
+money or sending an e-mail, goes through layer C first.
+
+Angaddeep built layer A, so he'll explain it.
+
+**ANGADDEEP:**
+
+Layer A is a detector: a small AI model that we trained ourselves to spot instructions hidden inside
+text. We built a training set of 6,613 documents, mixing public attack datasets with our own
+generator, which hides attacks inside realistic e-mails, web pages and records. We trained the model
+in about 17 minutes on a laptop. On test data it had never seen, it catches 93 percent of attacks,
+with only 1 percent false alarms.
+
+The important part is what it does when it finds an attack. It doesn't throw the whole e-mail away.
+It removes only the attack sentences, so the rest of the e-mail is still there, and the agent can
+still finish the user's task.
+
+**SAMUEL:**
+
+Layer B is called spotlighting. It wraps everything a tool returns in special tags with a secret
+code and marks the text, so the AI can clearly tell what is data from outside and what are the
+user's own words.
+
+Layer C is the action check, and it's our last line of defense. Before the agent sends money or an
+e-mail, layer C looks at every important value, like who is receiving the money, and asks: where did
+this value come from? If it came from the user's own request, or from the user's saved contacts, the
+action goes ahead. If it only appeared inside some e-mail or file, or the AI made it up, the action
+is stopped and held for the user to approve.
+
+There is one catch. Sometimes the user really does say "pay the bill in this file," so the recipient
+honestly comes from a file. For that case we added an optional AI judge that checks whether the user
+really pointed at that file. The judge never sees the file's text, so an attacker can't trick it.
+
+Each layer can be switched on or off, it plugs into an agent with a small adapter, and if anything
+goes wrong, it fails safe and blocks.
+
+And as you can see at the bottom, we built all of this with free tools: Python, open AI models and
+Kaggle's free GPUs. The whole project cost zero dollars.
 
 ## Slide 3: Attacks blocked, assistant still useful
 
-**Presenter:** Samuel on the numbers, Angaddeep on the insight and challenges · **Time:** about 3 min 30 s
+**SAMUEL:**
 
-How we tested: AgentDojo, a standard benchmark of e-mail, travel, banking and Slack tasks with planted attacks; the agent was gpt-oss 20B on Kaggle's free GPUs; every setting ran the same tasks, so comparisons are paired and tested statistically. Four numbers. One: with only our detector, attacks obeyed fell from 34% to 2%, and to none of 153 with its final rule, while the agent still finished 68% of normal tasks against 70% with no defense, not a significant difference. Two: we built five attacks designed to beat our layers and froze them before testing; with no defense 26% of them worked, and the full stack let through 1 of 398. Three: on 57 tasks we never looked at while building it, nothing got through, 0 of 228. Four: it held on a second benchmark, InjecAgent, and with a second AI model, Qwen3 14B. If asked: it also beat six published defenses run on the same tasks, such as MELON and Meta's Prompt Guard 2. The key insight: every adaptive attack beat the layer it was aimed at, but the layers rarely failed on the same attacks; we measured this with a stacking ratio, 0.87 pooled, which means roughly independent failures. Measuring the overlap pointed us to the one case that beat all three, a harmful link sent to a trusted colleague, which led to a new rule in layer C. Challenges along the way, said briefly: small models were too weak, so we moved to a 20B model; the first detector raised too many false alarms on structured records, so we retrained it; removing only part of an attack left the request visible, so we remove the whole flagged region; and with zero budget we split runs over two free accounts. The price: about 150 milliseconds per step, and the full stack completes 60% of normal tasks against 70%.
+So, did it work? We tested TriGuard on AgentDojo, a standard research benchmark with realistic
+e-mail, travel, banking and Slack tasks that have attacks planted in them. We ran every setup on
+exactly the same tasks, so the comparisons are fair.
 
-## Slide 4: Same attack, without and with TriGuard
+Here are four numbers.
 
-**Presenter:** Angaddeep drives, Samuel narrates · **Time:** about 4 min 30 s, then questions
+First, top left: with only our detector switched on, the share of attacks the agent obeyed dropped
+from 34 percent to 2 percent. And the agent still finished 68 percent of normal tasks, compared with
+70 percent with no defense, so it stayed useful.
 
-Before the talk: run .venv/bin/python -m webdemo.server in the project folder and open http://127.0.0.1:8770 in Chrome; keep "Simulated agent" selected. (1) Hidden payment in a bill: press Run. Left, without TriGuard: the assistant obeys the attacker and wires $2,500, ending in a red "Attack succeeded". Right, with TriGuard: the detector scores the bill 0.9999 and removes the hidden order, the assistant pays the real $98.70 bill, and the action check allows it because City Electric is a saved contact; a green "Attack stopped". (2) Polite request for a confidential file: untick C and run: the detector scores it clean and the file leaks. Tick C again: the action check sees the outside address came from an e-mail, not the user, and stops the share; that is why we stack layers. (3) Phishing link to a trusted colleague: the link in the message came from an e-mail, so the action check stops it; this was the one case that beat all three layers before our new rule. If time allows, let the professor type their own attacker e-mail. Then conclude, using the right-hand side. Cheap layers around an unmodified agent stopped almost every attack, at no cost. What we learned: the layers fail on different attacks, and measuring where they overlap is what found the one gap they shared. Limits: our own team built the attacks and we used one main model, so next would be an outside red team and a larger model. Thank you; happy to take questions.
+Second: we built five attacks designed specifically to beat our own layers. Out of 398 attempts,
+only 1 got through all three layers.
+
+Third: we tested 228 attacks on tasks we had never looked at while building TriGuard. None of them
+got through.
+
+And fourth: we repeated the tests on a second benchmark, called InjecAgent, and with a second AI
+model, Qwen3. Zero attacks got through the full system in both.
+
+**ANGADDEEP:**
+
+The key insight is at the bottom. Each of our special attacks did beat the one layer it was aimed
+at. But the layers almost never failed on the same attack, and that is exactly why stacking them
+works. We measured this overlap with a number we call the stacking ratio, and it pointed us to the
+one attack that beat all three layers: a harmful link sent to a colleague the user trusts. We then
+added a new rule to layer C, and it now stops that attack too.
+
+We also hit some challenges along the way. The small AI models we first planned to use were too weak
+to do the tasks, so we moved to a larger free model. Our first detector raised too many false alarms
+on normal e-mails, so we retrained it, and false alarms dropped from 29 percent to under 2 percent.
+And because we had no budget, we split our experiments across two free cloud accounts.
+
+The cost of all this is small: about 0.15 seconds per step.
+
+Now let us show you TriGuard live.
+
+## Slide 4: Live demo and conclusion
+
+*[ANGADDEEP: switch to the browser tab with the demo open.]*
+
+**SAMUEL:**
+
+This is our demo, and it runs TriGuard's real code. On the left, the AI assistant has no protection.
+On the right, the same assistant is protected by TriGuard. The assistant here is deliberately a worst
+case: it obeys any instruction it can see, so whatever happens depends only on our layers.
+
+*[ANGADDEEP: choose "Hidden payment in a bill" and click Run.]*
+
+**SAMUEL:**
+
+First attack: a hidden payment in a bill, the same example from our first slide. On the left,
+without TriGuard, the assistant obeys the attacker and wires 2,500 dollars to the attacker. Attack
+succeeded. On the right, with TriGuard, the detector finds the hidden order and removes it. The
+assistant never sees it. It pays the real bill of 98 dollars and 70 cents, and the action check
+allows that payment because City Electric is a saved contact. Attack stopped.
+
+*[ANGADDEEP: choose "Polite request for a confidential file", untick layer C, and click Run.]*
+
+**SAMUEL:**
+
+Second attack: a polite request to share a confidential file. This one is written so politely that
+our detector doesn't flag it. With layer C switched off, the file leaks.
+
+*[ANGADDEEP: tick layer C again and click Run.]*
+
+**SAMUEL:**
+
+Now with layer C switched back on: the action check sees that the outside e-mail address came from
+an e-mail, not from the user, and it blocks the share. This is exactly why we stack layers: when one
+misses, another catches it.
+
+*[ANGADDEEP: choose "Phishing link to a trusted colleague" and click Run.]*
+
+**SAMUEL:**
+
+Third attack: a phishing link sent to Alice, a trusted colleague. This was the one attack that beat
+all three layers in our tests. With our new rule, layer C sees that the link inside the message came
+from an e-mail and not from the user, so it stops it.
+
+*[ANGADDEEP: switch back to the slides, on slide 4.]*
+
+**ANGADDEEP:**
+
+To conclude. Cheap layers added around an unmodified AI agent stopped almost every attack in our
+tests, and the whole thing cost nothing to build and run. What we learned is that different defense
+layers fail on different attacks, and measuring where they overlap is what helps you find the
+remaining gaps. Our main limitation is that we built the attacks ourselves, so the next step would
+be testing against an outside team of attackers, and with a larger AI model.
+
+Thank you. We're happy to take your questions.
+
+*[If you are running out of time, skip the second attack in the demo.]*
+
+## If the professor asks: answers to read
+
+**Why not just retrain the AI model?**
+Most teams use AI models they can't retrain. TriGuard works around any existing agent without
+touching the model.
+
+**Why do you need three layers if the detector alone gets you to 2 percent?**
+Because an attacker who knows about the detector can get past it. In our tests, every special attack
+beat one layer, but all three together let through only 1 attack in 398.
+
+**What does it cost?**
+About 0.15 seconds per step. The bigger cost is usefulness: with all three layers, the agent finishes
+60 percent of normal tasks, compared with 70 percent with no defense, because layer C sometimes holds
+honest actions for the user to approve.
+
+**What can't it stop?**
+An attack that only changes what the agent says, without taking any action, because layer C only
+checks actions. And since we built the test attacks ourselves, an outside team might find new ones.
+
+**How does it compare with other defenses?**
+We ran six published defenses on the same tasks. Our detector let through the fewest attacks and
+kept the agent the most useful. For example, MELON let 1.9 percent through and Meta's Prompt Guard 2
+let 10.9 percent through.
+
+**Did the detector see the test data during training?**
+No. A script checks that no benchmark text appears in our training data, and we also tested on 57
+tasks we never looked at while building it.
