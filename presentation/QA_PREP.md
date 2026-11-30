@@ -1,0 +1,155 @@
+# TriGuard: Questions and Answers
+
+CS 671 · Angaddeep Singh Gupta and Samuel Paul Chetty · answers to read aloud
+
+Each question has a **Say this** answer to read word for word, plus details if asked more.
+
+## Questions the professor asked in lecture
+
+### 1. What is unique about your project?
+
+**Say this:** "Three things. First, most defenses are tested one at a time. We stacked three
+defenses and measured whether they fail on the same attacks, using a number we call the stacking
+ratio. That measurement found the one attack that beat all three layers, which a per-layer view
+would have hidden. Second, our detector removes only the attack sentences instead of blocking the
+whole e-mail, so the AI can still finish the user's task. Third, it works around any existing AI
+agent without retraining the model or redesigning the agent, and the whole project cost zero
+dollars."
+
+- Tools like Meta's Prompt Guard either block the whole text or miss polite attacks.
+- The one attack that beat all three layers was a harmful link sent to a colleague the user
+  trusts. We added a new rule to layer C, and it now stops that attack too.
+
+### 2. What are the three mechanisms?
+
+**Say this:** "A is the detector: a small AI model we trained to spot instructions hidden in
+e-mails, files and web pages. It removes just those sentences before the agent reads them. B is
+spotlighting: everything a tool returns is wrapped in tags with a secret code and its text is
+marked, so the AI can tell outside data apart from the user's own words. C is the action check:
+before the agent sends money, an e-mail or a file, it checks where each important value came from.
+If the recipient came from the user, it's allowed. If it only appeared inside some e-mail or file,
+the action is held for the user."
+
+- Memory aid: **A cleans what the agent reads, B labels it, C checks what it does.**
+- Layer C also has an optional AI judge for when the user really says "pay the bill in this
+  file." The judge never sees the file's text, so an attacker can't trick it.
+
+### 3. Are you building an agent, or a connector for Claude or ChatGPT, or a Google extension?
+
+**Say this:** "We're not building an agent, and it's not a plug-in for ChatGPT or Claude. TriGuard
+is a middleware library: a layer a developer adds inside their own AI agent, between the AI model
+and its tools. Every time the agent reads an e-mail or file, TriGuard checks it first, and every
+time the agent tries to send money or an e-mail, TriGuard checks that too. We tested it by plugging
+it into two research agent frameworks, AgentDojo and InjecAgent, without changing them. The users
+are companies or developers building their own AI assistants."
+
+- Don't call it a Chrome extension or a Google add-on. Those sit in the user's browser, but
+  TriGuard has to stand between the AI and its tools.
+
+### 4. Could it work with Claude or ChatGPT?
+
+**Say this:** "Not directly today, because hosted assistants like ChatGPT don't let outside code see
+their tool traffic. A realistic next step would be packaging it as an MCP proxy. Claude and other
+assistants use MCP to connect to tools, so TriGuard could sit between the assistant and its tools
+and check everything passing through. We haven't built this yet; it's future work."
+
+- Layers A and B would work there directly. Layer C also needs to see the user's original
+  request, so that part would need extra work.
+
+### 5. Did you use the cloud for your experiments?
+
+**Say this:** "Yes, but only free cloud GPUs. We trained the detector on a laptop in about 17
+minutes, and we ran the big experiments on Kaggle's free tier, which gives two T4 GPUs. We split the
+runs across two free accounts to stay within the weekly limit. The AI models we tested, gpt-oss 20B
+and Qwen3 14B, are open models we ran ourselves with Ollama, not paid APIs. The whole project cost
+zero dollars."
+
+### 6. Would TriGuard need the cloud when someone uses it?
+
+**Say this:** "It doesn't need its own cloud service. TriGuard runs inside the agent, wherever the
+agent already runs: a company's own server, a cloud machine, or a laptop. The detector adds about
+0.15 seconds per step on a GPU and about 0.2 seconds on an ordinary CPU, so it doesn't need special
+hardware. Layers B and C are simple rules that take under a millisecond."
+
+- A side benefit is privacy: TriGuard never sends e-mails or files to an outside service to check
+  them, so private data stays wherever the agent already keeps it.
+- Short version: "We used Kaggle's free cloud GPUs for testing, but TriGuard itself doesn't need
+  the cloud. It runs inside the agent, even on a normal CPU, in about 0.2 seconds per step."
+
+## Questions we asked while preparing
+
+### 7. What does "cheap" mean in "three cheap layers"?
+
+**Say this:** "By cheap we mean each layer adds almost no cost: no retraining of the AI model,
+about 0.15 seconds per step, it runs on free hardware, and the whole project cost zero dollars.
+That's in contrast with defenses that need to retrain the model or redesign the agent."
+
+- **No retraining.** The strongest existing defenses either retrain the model (StruQ) or redesign
+  how the whole agent works (CaMeL). TriGuard leaves both untouched.
+- **Fast to run.** Layer A adds about 0.15 seconds per step; layers B and C take under 0.1
+  milliseconds. By comparison, MELON runs the whole AI agent a second time to check it.
+- **Small and quick to build.** The detector is DeBERTa-v3-small, trained in about 17 minutes on
+  a laptop.
+- **Zero dollars.** Free tools, open models and Kaggle's free GPUs.
+- Cheap doesn't mean low quality. Each layer is weak on its own; stacking makes them strong.
+- The one real cost is usefulness: with all three layers, the agent finishes 60% of normal tasks
+  against 70% with no defense. With only the detector, it's 68% against 70%.
+
+### 8. What hardware and software did you use?
+
+**Say this:** "On the hardware side, we used a MacBook to build TriGuard and train the detector,
+and Kaggle's free T4 GPUs to run the tests. On the software side, it's all Python. The detector was
+trained with PyTorch and Hugging Face. The AI models are open models, gpt-oss and Qwen3, run with
+Ollama. We tested on two benchmarks, AgentDojo and InjecAgent. Everything was free, so the project
+cost zero dollars."
+
+| Hardware | Used for |
+|---|---|
+| MacBook, Apple M5 chip, 16 GB RAM | Writing the code, training the detector (about 17 min on the laptop GPU), the live demo |
+| Kaggle's free cloud GPUs (two NVIDIA T4s) | Running the agent through all benchmark tests, split across two free accounts, about 30 GPU hours a week |
+
+| Software | Used for |
+|---|---|
+| Python 3.11, pytest (199 tests) | TriGuard itself and its automated tests |
+| DeBERTa-v3-small, PyTorch, Hugging Face Transformers, scikit-learn | Layer A, the detector |
+| Our own Python code | Layers B and C |
+| gpt-oss 20B and Qwen3 14B, run with Ollama | The AI models that drive the agent (free, open models) |
+| AgentDojo and InjecAgent | The two benchmarks with planted attacks |
+| Hugging Face datasets plus our own attack generator | The detector's training data (6,613 documents) |
+| SciPy and matplotlib | Statistics and figures |
+| Python's built-in web server, Google Chrome | The live demo |
+
+## Other questions the professor might ask
+
+### 9. Why not just retrain the AI model?
+
+**Say this:** "Most teams use AI models they can't retrain. TriGuard works around any existing agent
+without touching the model."
+
+### 10. Why three layers if the detector alone gets you to 2 percent?
+
+**Say this:** "Because an attacker who knows about the detector can get past it. In our tests, every
+special attack beat one layer, but all three together let through only 1 attack in 398."
+
+### 11. What does it cost?
+
+**Say this:** "About 0.15 seconds per step. The bigger cost is usefulness: with all three layers,
+the agent finishes 60 percent of normal tasks, compared with 70 percent with no defense, because
+layer C sometimes holds honest actions for the user to approve."
+
+### 12. What can't it stop?
+
+**Say this:** "An attack that only changes what the agent says, without taking any action, because
+layer C only checks actions. And since we built the test attacks ourselves, an outside team might
+find new ones."
+
+### 13. How does it compare with other defenses?
+
+**Say this:** "We ran six published defenses on the same tasks. Our detector let through the fewest
+attacks and kept the agent the most useful. For example, MELON let 1.9 percent through and Meta's
+Prompt Guard 2 let 10.9 percent through."
+
+### 14. Did the detector see the test data during training?
+
+**Say this:** "No. A script checks that no benchmark text appears in our training data, and we also
+tested on 57 tasks we never looked at while building it."
