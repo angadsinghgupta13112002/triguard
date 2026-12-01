@@ -51,7 +51,7 @@ It checks at two points. The top row is before the agent reads anything: every e
 page goes through layers A and B. The bottom row is before the agent acts: every sensitive action,
 like sending money, goes through layer C.
 
-Angaddeep built layer A.
+Angaddeep built layer A, so he will explain it.
 
 **ANGADDEEP:**
 
@@ -59,11 +59,11 @@ Layer A is a detector: a small AI model we trained ourselves to spot hidden orde
 training documents from public datasets and our own generator, and trained it in 17 minutes on a
 laptop. On new test data, it catches 93 percent of attacks, with 1 percent false alarms. And it
 removes only the attack sentences, so the rest of the e-mail stays and the agent can still do its
-job.
+job. Samuel will explain layers B and C.
 
 **SAMUEL:**
 
-Layer B, spotlighting, marks everything a tool returns as outside data, so the AI can tell it apart
+Thanks. Layer B, spotlighting, marks everything a tool returns as outside data, so the AI can tell it apart
 from the user's own words.
 
 Layer C is the action check, our last line of defense. Before the agent sends money or an e-mail,
