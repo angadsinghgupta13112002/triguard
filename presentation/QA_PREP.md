@@ -237,3 +237,22 @@ Prompt Guard 2 let 10.9 percent through."
 
 **Say this:** "No. A script checks that no benchmark text appears in our training data, and we also
 tested on 57 tasks we never looked at while building it."
+
+### 19. Did you make the training set yourselves?
+
+**Say this:** "Yes. We built the training set ourselves by combining public prompt-injection
+datasets with our own generator, which hides attacks inside realistic e-mails, web pages and
+records. That gave 6,613 documents in total. We also checked with a script that none of the test
+benchmarks' text leaked into the training data."
+
+- **Public datasets from Hugging Face:** deepset/prompt-injections (known attack prompts and normal
+  prompts, for training); NotInject (normal text that sounds like an instruction but isn't an
+  attack, to prevent false alarms); Lakera Gandalf (kept back for testing only, as a source the
+  detector never trained on).
+- **Our own generator:** hides attacks inside realistic e-mails, messages, web pages and data
+  records, using 40 attacker goals, 20 attack templates and 15 templates for tricky normal text.
+  This is what teaches the detector to catch polite attacks hidden in data, which off-the-shelf
+  detectors miss.
+- **Safeguards:** the data was split by template and by source, never at random, so the test set is
+  truly new to the detector; a script confirms that no AgentDojo or InjecAgent text is in the
+  training data.
