@@ -32,7 +32,8 @@ the action is held for the user."
 
 - Memory aid: **A cleans what the agent reads, B labels it, C checks what it does.**
 - Layer C also has an optional AI judge for when the user really says "pay the bill in this
-  file." The judge never sees the file's text, so an attacker can't trick it.
+  file." The judge never sees the file's text, which reduces the risk of the attacker
+  manipulating its decision.
 
 ### 3. Are you building an agent, or a connector for Claude or ChatGPT, or a Google extension?
 

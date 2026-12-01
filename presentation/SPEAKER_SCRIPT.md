@@ -186,8 +186,8 @@ beat one layer, but all three together let through only 1 attack in 398.
 
 **What is the optional AI judge?**
 Sometimes the user really says "pay the bill in this file," so the recipient honestly comes from a
-file. The judge checks whether the user pointed at that file, and it never sees the file's text, so
-an attacker can't trick it.
+file. The judge checks whether the user pointed at that file, and it never sees the file's text,
+which reduces the risk of the attacker manipulating its decision.
 
 **Could it work with ChatGPT or Claude?**
 Not directly today, because hosted assistants don't let outside code see their tool traffic. A next
