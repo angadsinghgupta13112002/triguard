@@ -256,3 +256,20 @@ benchmarks' text leaked into the training data."
 - **Safeguards:** the data was split by template and by source, never at random, so the test set is
   truly new to the detector; a script confirms that no AgentDojo or InjecAgent text is in the
   training data.
+
+### 20. Did you build this in a sandbox environment?
+
+**Say this:** "Yes. Every attack ran against simulated tools: the benchmarks' fake inboxes, bank
+accounts and Slack, and fake data in our demo. No real money, e-mail or accounts were ever
+involved. The experiments ran in isolated Kaggle cloud notebooks, and we developed on a laptop in a
+separate Python environment."
+
+- **Fake tools and fake data:** AgentDojo and InjecAgent are simulated worlds whose inboxes, bank
+  accounts, calendars and Slack are made-up data in Python, so when an attack "sent 2,500 dollars,"
+  nothing real happened. The demo's payees, colleagues and bank numbers are fake too, and its
+  e-mail addresses use the reserved .example domain, which can never reach anyone.
+- **Isolated cloud machines:** all benchmark experiments ran in Kaggle notebooks, each a separate,
+  temporary cloud container that is wiped after the run.
+- **Isolated Python environment:** we developed on the Mac in a Python virtual environment
+  (.venv), which keeps the project's libraries separate from the rest of the computer. That is an
+  isolated environment, not a security sandbox.
