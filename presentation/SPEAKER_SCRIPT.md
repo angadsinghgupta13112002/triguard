@@ -79,7 +79,8 @@ for the user to approve.
 
 Sometimes the user really does say "pay the bill in this file," so the recipient honestly comes
 from a file. For that case, an optional AI judge checks whether the user really pointed at that
-file. The judge never sees the file's text, so an attacker can't trick it.
+file. The judge never sees the file's text, which reduces the risk of the attacker manipulating its
+decision.
 
 Each layer can be switched on or off. And TriGuard fails safe: if a check breaks or takes too long,
 it withholds the text or blocks the action.
@@ -166,7 +167,8 @@ attacks, and measuring where they overlap finds the remaining gaps.
 
 What makes our project different is exactly that measurement, a detector that removes only the
 attack, and a design that works around any existing agent. Our main limitation is that we built the
-attacks ourselves, so the next step is testing against an outside red team.
+attacks ourselves, so the next step is testing against an outside red team and with a larger AI
+model.
 
 Thank you. We're happy to take your questions.
 
