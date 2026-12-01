@@ -1,11 +1,13 @@
 """Capture presentation/animation/attack_story.html frame by frame with headless Chrome.
 
     .venv/bin/python scripts/render_animation.py OUT_DIR [--fps 30] [--still 5,12,30]
+        [--audio-json cues.json]
 
 The page draws second t with render(t). This drives one headless Chrome over its DevTools pipe
 (no extra packages), calls render(t) for each frame and saves frame_00000.jpg, ... into OUT_DIR.
-With --still it saves only those seconds as PNGs, for checking. scripts/frames_to_mp4.swift
-then encodes the frames to an H.264 MP4.
+With --still it saves only those seconds as PNGs, for checking. --audio-json saves the page's
+soundtrack cues for scripts/make_soundtrack.py; scripts/frames_to_mp4.swift then encodes the
+frames (and the soundtrack) to an H.264 MP4.
 """
 
 from __future__ import annotations
@@ -106,12 +108,17 @@ def main() -> int:
     p.add_argument("out", type=Path)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--still", default="", help="comma-separated seconds; PNGs only")
+    p.add_argument("--audio-json", type=Path, help="also write the page's window.AUDIO cues here")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
     chrome = Chrome()
     try:
         chrome.open(PAGE.as_uri() + "?still=0", 1920, 1080)
+        if args.audio_json:
+            cues = chrome.send("Runtime.evaluate", {"expression": "JSON.stringify(window.AUDIO)",
+                                                    "returnByValue": True})["result"]["value"]
+            args.audio_json.write_text(cues)
         if args.still:
             for s in args.still.split(","):
                 (args.out / f"still_{float(s):05.1f}.png").write_bytes(chrome.shot(float(s), "png"))

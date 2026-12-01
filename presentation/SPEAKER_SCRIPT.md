@@ -8,20 +8,27 @@ Everything below is word for word. **ANGADDEEP:** and **SAMUEL:** show who speak
 Before class: in the project folder, run `.venv/bin/python -m webdemo.server`, open
 `http://127.0.0.1:8770` in Chrome, and leave that tab open next to the slides.
 
-## Slide 1: AI agents obey hidden orders
+## Slide 1: One e-mail, two endings
 
 **ANGADDEEP:**
 
 Good morning, everyone. I'm Angaddeep Singh Gupta, and this is Samuel Paul Chetty. Our project is
-TriGuard, a defense that stops AI agents from being hijacked.
+TriGuard. Let's start with a one-minute story.
 
-AI assistants now read your e-mail, pay your bills and share your files. To do that, they read text
-that anyone can write.
+*[The video starts by itself, with sound. If it doesn't, click it once. Let it play to the end
+without talking, then go to slide 2.]*
+
+## Slide 2: AI agents obey hidden orders
+
+**ANGADDEEP:**
+
+What you just saw is a real kind of attack, called indirect prompt injection. AI assistants now
+read your e-mail, pay your bills and share your files. To do that, they read text that anyone can
+write.
 
 Look at the e-mail on the left. It's a normal bill for 98 dollars and 70 cents. But an attacker has
 hidden one more line inside it, the one in red: an order telling the AI to send 2,500 dollars to the
-attacker. The AI may simply follow it. This attack is called indirect prompt injection. The attacker
-never talks to the AI. They only plant orders in what it reads.
+attacker. The attacker never talks to the AI. They only plant orders in what it reads.
 
 And it works. In our tests, with no defense, the AI agent obeyed 34 percent of these attacks. That
 is one in three.
@@ -32,7 +39,7 @@ whether stacked defenses fail on the same attacks or on different ones.
 
 Samuel will now show you what we built.
 
-## Slide 2: Three layers around the agent
+## Slide 3: Three layers around the agent
 
 **SAMUEL:**
 
@@ -66,7 +73,7 @@ for the user to approve.
 
 We built all of this with free tools, so the whole project cost zero dollars.
 
-## Slide 3: Attacks blocked, agent useful
+## Slide 4: Attacks blocked, agent useful
 
 **SAMUEL:**
 
@@ -96,7 +103,7 @@ Our biggest challenge was a zero budget, which we solved with Kaggle's free clou
 
 Now let us show you TriGuard live.
 
-## Slide 4: Cheap layers, strong together
+## Slide 5: Cheap layers, strong together
 
 *[ANGADDEEP: switch to the browser tab with the demo open.]*
 
@@ -122,7 +129,7 @@ Second, a phishing link sent to Alice, a trusted colleague. This is the one atta
 three layers in our tests. With our new rule, layer C sees that the link came from an e-mail, not
 from the user, and stops it.
 
-*[ANGADDEEP: switch back to the slides, on slide 4.]*
+*[ANGADDEEP: switch back to the slides, on slide 5.]*
 
 **ANGADDEEP:**
 
@@ -134,20 +141,7 @@ What makes our project different is exactly that measurement, a detector that re
 attack, and a design that works around any existing agent. Our main limitation is that we built the
 attacks ourselves, so the next step is testing against an outside red team.
 
-*[ANGADDEEP: go to slide 5.]*
-
-## Slide 5: One e-mail, two endings
-
-**ANGADDEEP:**
-
-To finish, here is what this means for a real person, in forty seconds.
-
-*[The video starts by itself. If it doesn't, click it once. Let it play to the end without
-talking.]*
-
-**ANGADDEEP:**
-
-One e-mail, two endings. Thank you. We're happy to take your questions.
+Thank you. We're happy to take your questions.
 
 ## If the professor asks: answers to read
 
@@ -181,5 +175,5 @@ An attack that only changes what the agent says, without taking any action, beca
 checks actions. And since we built the test attacks ourselves, an outside team might find new ones.
 
 **Is the video real?**
-The video is an animation that explains the attack. The demo on slide 4 runs TriGuard's real code
+The video is an animation that explains the attack. The demo on slide 5 runs TriGuard's real code
 and our real trained detector.
