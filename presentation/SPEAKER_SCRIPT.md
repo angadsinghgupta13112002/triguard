@@ -5,8 +5,14 @@ CS 671 · Angaddeep Singh Gupta and Samuel Paul Chetty · read it as written
 Everything below is word for word. **ANGADDEEP:** and **SAMUEL:** show who speaks. Lines in
 *[square brackets]* are actions, not words to say. Total time is about 12 minutes.
 
-Before class: in the project folder, run `.venv/bin/python -m webdemo.server`, open
-`http://127.0.0.1:8770` in Chrome, and leave that tab open next to the slides.
+## Before class
+
+- Open **TriGuard final presentation (basic fonts).pptx** in WPS and start the slideshow with F5.
+  The video on slide 1 starts by itself.
+- In the project folder, run `.venv/bin/python -m webdemo.server`, open `http://127.0.0.1:8770`
+  in Chrome, and leave that tab open next to the slides.
+- Backup: if the video won't play in WPS, open **TriGuard attack video.mp4** from Downloads in
+  QuickTime, play it, then switch back to WPS for slide 2.
 
 ## Slide 1: One e-mail, two endings
 
