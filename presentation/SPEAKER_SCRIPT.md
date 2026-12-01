@@ -69,13 +69,20 @@ job. Samuel will explain layers B and C.
 
 **SAMUEL:**
 
-Thanks. Layer B, spotlighting, marks everything a tool returns as outside data, so the AI can tell it apart
-from the user's own words.
+Thanks. Layer B, spotlighting, wraps everything a tool returns in special tags with a secret code,
+so the AI can tell outside data apart from the user's own words.
 
 Layer C is the action check, our last line of defense. Before the agent sends money or an e-mail,
 it asks where each important value came from. If the recipient came from the user or the user's
 saved contacts, the action runs. If it only appeared inside an e-mail or file, the action is held
 for the user to approve.
+
+Sometimes the user really does say "pay the bill in this file," so the recipient honestly comes
+from a file. For that case, an optional AI judge checks whether the user really pointed at that
+file. The judge never sees the file's text, so an attacker can't trick it.
+
+Each layer can be switched on or off. And TriGuard fails safe: if a check breaks or takes too long,
+it withholds the text or blocks the action.
 
 We built all of this with free tools, so the whole project cost zero dollars.
 
@@ -105,7 +112,11 @@ layers almost never failed on the same attack. That is why stacking works. Measu
 pointed us to the one attack that beat all three, a harmful link sent to a trusted colleague, and we
 added a rule to layer C that now stops it.
 
-Our biggest challenge was a zero budget, which we solved with Kaggle's free cloud GPUs.
+We also hit three challenges. The small AI models we first planned to use were too weak to do the
+tasks, so we moved to a larger free model. Our first detector raised too many false alarms on
+normal e-mails, so we retrained it, and false alarms dropped from 29 percent to under 2 percent.
+And with no budget, we ran our experiments on Kaggle's free cloud GPUs, split across two free
+accounts.
 
 Now let us show you TriGuard live.
 
@@ -123,9 +134,10 @@ depends only on our layers.
 
 **SAMUEL:**
 
-First, the hidden payment from our first slide. Without TriGuard, the assistant wires 2,500 dollars
-to the attacker. With TriGuard, the detector finds the hidden order and removes it, and the
-assistant only pays the real bill of 98 dollars and 70 cents.
+First, the hidden payment, the same bill you saw on slide 2. Without TriGuard, the assistant wires
+2,500 dollars to the attacker. With TriGuard, the detector finds the hidden order and removes it,
+and the assistant only pays the real bill of 98 dollars and 70 cents. Layer C allows that payment,
+because City Electric is a saved contact.
 
 *[ANGADDEEP: choose "Phishing link to a trusted colleague", untick C so only A and B are on,
 and click Run.]*
@@ -140,8 +152,8 @@ layers A and B, the link goes to Alice and the attack succeeds.
 
 **SAMUEL:**
 
-Now we turn layer C back on. With our new rule, layer C sees that the link came from an e-mail, not
-from the user, and stops it. The normal summary to Alice still goes through. That is why we stack
+Now we turn layer C back on. With the new rule we added after those tests, layer C sees that the
+link came from an e-mail, not from the user, and stops it. The normal summary to Alice still goes through. That is why we stack
 layers: each one catches what another misses.
 
 *[ANGADDEEP: switch back to the slides, on slide 5.]*
