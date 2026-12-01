@@ -273,3 +273,29 @@ separate Python environment."
 - **Isolated Python environment:** we developed on the Mac in a Python virtual environment
   (.venv), which keeps the project's libraries separate from the rest of the computer. That is an
   isolated environment, not a security sandbox.
+
+### 21. When a developer adds the ten lines of code, how does TriGuard get installed?
+
+**Say this:** "TriGuard is a Python package. A developer installs it with pip, downloads our trained
+detector model, which is about half a gigabyte, and adds about ten lines to their agent's code to
+connect it. It runs inside the agent on the same machine, so end users don't install anything.
+Today it installs from our project folder; publishing it on PyPI so that 'pip install triguard'
+works would be a next step."
+
+The ten lines don't install TriGuard; they connect it. Installing is a one-time job for the
+developer:
+
+1. **Install the library:** TriGuard is a standard Python package, installed with pip together with
+   the libraries it needs (PyTorch and Hugging Face Transformers for the detector). Today that means
+   `pip install -e ".[detector]"` from our project folder; it isn't on PyPI yet.
+2. **Get the detector model:** layer A needs our trained DeBERTa weights, a model folder of about
+   half a gigabyte, kept outside the code repository. For Kaggle, we packed the code and the model
+   into one zip file.
+3. **Set up the config:** `config/triguard.yaml` switches each layer on or off and points to the
+   model; `config/sensitive_tools.yaml` lists which tools are sensitive, such as `send_money` and
+   `send_email`.
+4. **Add the ten lines:** the two hooks go into the agent's code (question 9). From then on,
+   TriGuard runs inside the agent's own program, with no separate service or cloud.
+
+TriGuard goes on the computer or server where the AI agent runs, not on an end user's phone or
+laptop.
