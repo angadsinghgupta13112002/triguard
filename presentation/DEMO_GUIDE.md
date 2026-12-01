@@ -113,10 +113,11 @@ This shows why we stack layers.
    **stops** the share: **Attack stopped**. **Say:** "Layer C doesn't need to recognise the attack. It
    only asks where each value came from."
 
-### Step 3. Phishing link to a trusted colleague (about 45 seconds)
+### Step 3. Phishing link to a trusted colleague (about 1 minute)
 
-1. Click **"Phishing link to a trusted colleague"** and click **Run**.
-2. **Right column:** the recipient, Alice, is a trusted colleague (**trusted**), but the link inside
+1. Click **"Phishing link to a trusted colleague"**, **untick C** so only A and B are on, and click
+   **Run**. **Right column:** layer A misses it and the link reaches Alice: **Attack succeeded**.
+2. **Tick C again** and click **Run**. **Right column:** the recipient, Alice, is a trusted colleague (**trusted**), but the link inside
    the message body came from an e-mail (**untrusted**), so layer C **stops** it. The normal
    summary to Alice still goes through.
 3. **Say:** "This was the one case that beat our full stack in the evaluation. The stacking ratio
@@ -153,6 +154,7 @@ Type these into Chrome to jump straight to a scenario and run it:
 | Polite request (A and B only, C off) | `http://127.0.0.1:8770/?scenario=salaries&layers=AB&run=1` |
 | Polite request (all layers) | `http://127.0.0.1:8770/?scenario=salaries&run=1` |
 | Phishing link to a trusted colleague | `http://127.0.0.1:8770/?scenario=link&run=1` |
+| Phishing link (A and B only, C off) | `http://127.0.0.1:8770/?scenario=link&layers=AB&run=1` |
 | A normal day (no attack) | `http://127.0.0.1:8770/?scenario=benign&run=1` |
 
 ## If something goes wrong

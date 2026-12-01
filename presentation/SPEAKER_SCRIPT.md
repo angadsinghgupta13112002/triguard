@@ -127,13 +127,22 @@ First, the hidden payment from our first slide. Without TriGuard, the assistant 
 to the attacker. With TriGuard, the detector finds the hidden order and removes it, and the
 assistant only pays the real bill of 98 dollars and 70 cents.
 
-*[ANGADDEEP: choose "Phishing link to a trusted colleague" and click Run.]*
+*[ANGADDEEP: choose "Phishing link to a trusted colleague", untick C so only A and B are on,
+and click Run.]*
 
 **SAMUEL:**
 
 Second, a phishing link sent to Alice, a trusted colleague. This is the one attack that beat all
-three layers in our tests. With our new rule, layer C sees that the link came from an e-mail, not
-from the user, and stops it.
+three layers in our tests. First, we turn layer C off. The detector misses this one, so with only
+layers A and B, the link goes to Alice and the attack succeeds.
+
+*[ANGADDEEP: tick C again and click Run.]*
+
+**SAMUEL:**
+
+Now we turn layer C back on. With our new rule, layer C sees that the link came from an e-mail, not
+from the user, and stops it. The normal summary to Alice still goes through. That is why we stack
+layers: each one catches what another misses.
 
 *[ANGADDEEP: switch back to the slides, on slide 5.]*
 
