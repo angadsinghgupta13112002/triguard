@@ -4,7 +4,8 @@
 
 CUES.json is the page's window.AUDIO (scripts/render_animation.py --audio-json): narration lines
 with their start times, named sound effects and background chords, all on the animation's clock.
-The narration uses macOS text-to-speech (`say`, voice Samantha), so nothing is downloaded. Sound
+The narration is either pre-rendered lines from scripts/kokoro_lines.py (--voice-dir, a natural
+neural voice) or, without --voice-dir, macOS text-to-speech (`say`, voice Samantha). Sound
 effects and chords are synthesized here with numpy. The background dips while someone speaks.
 """
 
@@ -133,10 +134,13 @@ def pad(chord, dur):
     return 0.012 * x * env * (0.85 + 0.15 * np.sin(2 * np.pi * 0.18 * t))
 
 
-def say(text: str, folder: Path, i: int) -> np.ndarray:
+def say(text: str, folder: Path, i: int, rendered: Path | None = None) -> np.ndarray:
     path = folder / f"line{i:02d}.wav"
-    subprocess.run(["say", "-v", VOICE, "-r", RATE, "--file-format=WAVE",
-                    "--data-format=LEI16@44100", "-o", str(path), text], check=True)
+    if rendered:
+        path = rendered / f"line{i:02d}.wav"
+    else:
+        subprocess.run(["say", "-v", VOICE, "-r", RATE, "--file-format=WAVE",
+                        "--data-format=LEI16@44100", "-o", str(path), text], check=True)
     with wave.open(str(path)) as w:
         assert w.getframerate() == SR and w.getnchannels() == 1
         return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16) / 32768.0
@@ -148,6 +152,7 @@ def main() -> int:
     p.add_argument("cues", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--duration", type=float, required=True)
+    p.add_argument("--voice-dir", type=Path, help="lineNN.wav files from kokoro_lines.py")
     args = p.parse_args()
     cues = json.loads(args.cues.read_text())
     n = int(args.duration * SR)
@@ -161,7 +166,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         lines = cues["voice"]
         for i, (at, text) in enumerate(lines):
-            clip = say(text, Path(tmp), i)
+            clip = say(text, Path(tmp), i, args.voice_dir)
             end = at + len(clip) / SR
             nxt = lines[i + 1][0] if i + 1 < len(lines) else args.duration
             flag = "" if end <= nxt - 0.1 else "  <-- runs into the next line"
@@ -178,7 +183,7 @@ def main() -> int:
     # background and effects dip while the narrator speaks
     talking = smooth(np.abs(voice) > 0.02, 0.4 * SR)
     music *= 1 - 0.55 * np.clip(talking * 3, 0, 1)
-    mix = voice + 0.9 * effects + music
+    mix = voice + 0.75 * effects + music
     fade = np.minimum(1, (n - np.arange(n)) / (1.5 * SR))
     mix *= fade
     mix *= 0.89 / np.abs(mix).max()
