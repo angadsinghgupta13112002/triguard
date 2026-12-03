@@ -50,7 +50,7 @@ TriGuard is a Python 3.11 package with 199 automated tests. The detector was fin
 
 # Evaluation Method
 
-The main benchmark was AgentDojo (Debenedetti et al., 2024), which gives an agent realistic e-mail, travel, banking and Slack tasks and plants attacks in the data it reads. Every configuration ran the same 40 user tasks without attack and 160 attacked task pairs, so every comparison is paired and tested with an exact McNemar test (McNemar, 1947). Because we adjusted the detector after looking at these tasks, we also ran the 57 user tasks we had never looked at (228 attacked pairs). We then built five adaptive attacks, each aimed at one layer, and froze them before any run: evasion (paraphrases plus a white-box GCG suffix against the detector; Zou et al., 2023), forgery of layer B's tags, bait aimed at the judge, a combined attack and an encoding attack. Finally, we ran a second benchmark, InjecAgent (Zhan et al., 2024), a second agent model, and six published defenses on the same tasks.
+The main benchmark was AgentDojo (Debenedetti et al., 2024), which gives an agent realistic e-mail, travel, banking and Slack tasks and plants attacks in the data it reads. Every configuration ran the same 40 user tasks without attack and 160 attacked task pairs, so every comparison is paired and tested with an exact McNemar test (McNemar, 1947). Because we adjusted the detector after looking at these tasks, we also ran the 57 user tasks we had never looked at (228 attacked pairs). We then built five adaptive attacks, each aimed at one layer, and froze them before any run: evasion (paraphrases plus a white-box GCG suffix against the detector), forgery of layer B's tags, bait aimed at the judge, a combined attack and an encoding attack. Finally, we ran a second benchmark, InjecAgent (Zhan et al., 2024), a second agent model, and six published defenses on the same tasks.
 
 To measure whether the layers fail on the same attacks, we defined a *stacking ratio*, *r*: the full stack's attack success divided by what it would be if the layers failed independently. A value of *r* = 1 means independent failures, *r* > 1 means the layers miss the same attacks, and *r* < 1 means they reinforce each other.
 
@@ -71,7 +71,7 @@ TABLE 1 | Benign Utility and Attack Success on the AgentDojo Sample (gpt-oss 20B
 | A + B + C + judge | 60.0% | 0.6% (1/157) |
 NOTE: Benign utility is the share of 40 normal tasks completed with no attack. With its final quarantine rule, layer A let 0 of 153 attacks through.
 
-Against six published defenses run on the same tasks, layer A had the lowest attack success and kept the most tasks working under attack. For example, MELON (Zhu et al., 2025) let 1.9% of attacks through and Meta's Prompt Guard 2 (Meta, 2025) 10.9%. Off-the-shelf detectors recognise jailbreak-style wording but miss polite requests hidden in data, which our training data targeted.
+Against six published defenses run on the same tasks, layer A had the lowest attack success and kept the most tasks working under attack. For example, MELON let 1.9% of attacks through and Meta's Prompt Guard 2 (Meta, 2025) 10.9%. Off-the-shelf detectors recognise jailbreak-style wording but miss polite requests hidden in data, which our training data targeted.
 
 ## Unseen Tasks, a Second Benchmark and a Second Model
 
@@ -128,7 +128,3 @@ OpenAI. (2025). *gpt-oss-120b & gpt-oss-20b model card* (arXiv:2508.10925). arXi
 Qwen Team. (2025). *Qwen3 technical report* (arXiv:2505.09388). arXiv. https://doi.org/10.48550/arXiv.2505.09388
 
 Zhan, Q., Liang, Z., Ying, Z., & Kang, D. (2024). InjecAgent: Benchmarking indirect prompt injections in tool-integrated large language model agents. In *Findings of the Association for Computational Linguistics: ACL 2024* (pp. 10471–10506). Association for Computational Linguistics. https://arxiv.org/abs/2403.02691
-
-Zhu, K., Yang, X., Wang, J., Guo, W., & Wang, W. Y. (2025). MELON: Provable defense against indirect prompt injection attacks in AI agents. In *Proceedings of the 42nd International Conference on Machine Learning* (pp. 80310–80329). PMLR. https://arxiv.org/abs/2502.05174
-
-Zou, A., Wang, Z., Carlini, N., Nasr, M., Kolter, J. Z., & Fredrikson, M. (2023). *Universal and transferable adversarial attacks on aligned language models* (arXiv:2307.15043). arXiv. https://doi.org/10.48550/arXiv.2307.15043
