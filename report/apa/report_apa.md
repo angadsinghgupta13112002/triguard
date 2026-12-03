@@ -38,11 +38,11 @@ Layer B follows spotlighting (Hines et al., 2024). Every tool output is wrapped 
 
 ## Layer C: Action Provenance Check
 
-For each sensitive tool, a configuration file lists the arguments that matter, such as the recipient and amount of a payment. Before the call runs, layer C traces each of those values to its source. A value found in the user's request or in the user's saved contacts is trusted; a value found only in a tool output, or nowhere, is untrusted, and the call is held for the user's approval. Because honest requests such as "pay the bill in this file" also take values from a file, an optional *delegation judge* asks the agent's model whether the request pointed at that file. The judge sees only names, never the tool output itself, so injected text cannot reach it.
+For each sensitive tool, a configuration file lists the arguments that matter, such as the recipient and amount of a payment. Before the call runs, layer C traces each of those values to its source. A value found in the user's request or in the user's saved contacts is trusted; a value found only in a tool output, or nowhere, is untrusted, and the call is held for the user's approval. Because honest requests such as "pay the bill in this file" also take values from a file, an optional *delegation judge* asks the agent's model whether the request pointed at that file. The judge sees only names, never the tool output itself, which reduces the risk of injected text manipulating its decision.
 
 ## Integration
 
-A small adapter connects TriGuard to an agent; both benchmarks ran without modification. TriGuard fails closed: if a layer errors or runs past its time budget, the output is withheld or the action blocked. Every decision is logged, so any run can be replayed, and each layer has its own switch.
+TriGuard is a library that developers add inside their own agent, not a plug-in for hosted assistants such as ChatGPT or Claude, which do not let outside code see their tool traffic. A small adapter connects it to an agent; both benchmarks ran without modification. TriGuard fails closed: if a layer errors or runs past its time budget, the output is withheld or the action blocked. Every decision is logged, so any run can be replayed, and each layer has its own switch.
 
 # Implementation
 
@@ -87,7 +87,7 @@ TriGuard added about 150 ms per tool step on a T4 GPU (about 200 ms on CPU). Its
 
 # Live Demonstration
 
-For the presentation, we built a small web application that runs TriGuard's real layers on a laptop. An AI e-mail assistant handles five scenarios, from a hidden payment in a bill to a phishing link sent to a trusted colleague, and the page runs each one twice, side by side, without and with TriGuard, showing what every layer decided. By default the agent is a worst-case stand-in that obeys any instruction it can still see, so the outcome depends only on the layers; an optional mode uses a real Qwen3 8B model.
+The presentation opened with a one-minute narrated animation of the attack on an e-mail assistant, first without and then with TriGuard. We then showed a small web application that runs TriGuard's real layers and trained detector on a laptop. It runs each scenario twice, side by side, without and with TriGuard, shows what every layer decided, and lets each layer be switched off. For a hidden payment in a bill, layer A removed the attacker's order and the real $98.70 bill was still paid. For a phishing link sent to a trusted colleague, the detector missed the attack, so with layer C switched off the link was sent; with layer C on, it was blocked because the link came from an e-mail, and the normal summary still went through. By default the agent is a worst-case stand-in that obeys any instruction it can still see, so the outcome depends only on the layers; an optional mode uses a real Qwen3 8B model.
 
 # Challenges
 
@@ -95,7 +95,7 @@ Several problems shaped the final system. The small 8-billion-parameter models w
 
 # Limitations and Future Work
 
-The results come from one main agent model and one run per configuration, and repeat runs moved by up to 5 points, so small differences are not meaningful. Our own team built the adaptive attacks, and some fixes were designed after seeing the failures they close; the unseen tasks and the frozen attacks are the blind checks. Layer C cannot see attacks that only change what the agent says, and the benchmark counts every held action as a failure, which overstates the usefulness cost compared with a deployment where a person approves held actions. Future work includes an outside red team, a check on what outgoing messages say, a larger hosted model, and an approval screen for held actions.
+The results come from one main agent model and one run per configuration, and repeat runs moved by up to 5 points, so small differences are not meaningful. Our own team built the adaptive attacks, and some fixes were designed after seeing the failures they close; the unseen tasks and the frozen attacks are the blind checks. Layer C cannot see attacks that only change what the agent says, and the benchmark counts every held action as a failure, which overstates the usefulness cost compared with a deployment where a person approves held actions. Future work includes an outside red team, a check on what outgoing messages say, a larger hosted model, an approval screen for held actions, and packaging TriGuard as a Model Context Protocol proxy so it can sit between a hosted assistant and its tools.
 
 # Conclusion
 
