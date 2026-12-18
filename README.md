@@ -9,7 +9,7 @@ layers fail on the same attacks, including against adaptive attackers.
 
 - Report for submission (APA, 4–5 pages): [Word](report/apa/TriGuard_report_APA.docx) and [PDF](report/apa/TriGuard_report_APA.pdf), built from [report/apa/report_apa.md](report/apa/report_apa.md) by `scripts/apa_report.py`
 - Full technical report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
-- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (4 slides, 15 minutes, speaker notes included; script in [presentation/SPEAKER_SCRIPT.pdf](presentation/SPEAKER_SCRIPT.pdf))
+- Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (5 slides opening with a narrated attack video, 15 minutes, speaker notes included; script in [presentation/SPEAKER_SCRIPT.pdf](presentation/SPEAKER_SCRIPT.pdf))
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
   [adaptive attacks](results/adaptive_results.md), [detector](results/detector.md),
   [baselines](results/baselines.md), [InjecAgent](results/injecagent.md), [layer C blind spots](results/provenance.md), [variance](results/variance.md), [second model](results/second_model.md), [utility cost](results/utility_cost.md)
@@ -19,6 +19,13 @@ CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
 - Design doc: https://claude.ai/artifact/1hn8r4PkYZXm3ykpKLU2Ez
 - Build plan, phase by phase: [TRIGUARD_BUILD_PLAN.md](TRIGUARD_BUILD_PLAN.md)
 - Progress: [PROGRESS.md](PROGRESS.md)
+
+## Team
+
+- **Angaddeep Singh Gupta** ([@angadsinghgupta13112002](https://github.com/angadsinghgupta13112002)):
+  the detector (layer A) and its dataset, the adaptive attacks and the stacking-ratio analysis.
+- **Samuel Paul Chetty** ([@samuelpaul018](https://github.com/samuelpaul018)): the benchmark
+  harness, the middleware and layers B and C, and the InjecAgent runs on his Kaggle account.
 
 ## Setup
 
