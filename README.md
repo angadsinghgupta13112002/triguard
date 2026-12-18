@@ -7,7 +7,23 @@ quarantine (B), and an action-consistency checker that traces where each sensiti
 came from (C). We evaluate on AgentDojo whether the stack beats any single layer, and whether the
 layers fail on the same attacks, including against adaptive attackers.
 
-- Report for submission (APA, 4–5 pages): [Word](report/apa/TriGuard_report_APA.docx) and [PDF](report/apa/TriGuard_report_APA.pdf), built from [report/apa/report_apa.md](report/apa/report_apa.md) by `scripts/apa_report.py`
+## Results at a glance
+
+| Test | Result |
+| --- | --- |
+| AgentDojo, detector (layer A) alone | attacks obeyed fell from **34.4% to 2.0%**; normal tasks completed 67.5% vs 70% undefended |
+| Adaptive attacks built to beat each layer | the full stack let through **1 of 398** |
+| 57 tasks never looked at while building | **0 of 228** attacks got through (full stack with judge) |
+| InjecAgent, and Qwen3 14B as a second agent model | **0%** attack success with the full stack |
+| Cost | about **150 ms** per tool step; built and evaluated for **$0** on free tools |
+
+The detector catches 93% of injections at a 1% false-alarm rate on held-out data, and removes
+only the injected sentences, so the agent can still finish the user's task. Full numbers and
+methods are in the reports below.
+
+## Documents
+
+- Report (APA, 5 pages): [Word](report/apa/TriGuard_report_APA.docx) and [PDF](report/apa/TriGuard_report_APA.pdf), built from [report/apa/report_apa.md](report/apa/report_apa.md) by `scripts/apa_report.py`
 - Full technical report: [report/report.md](report/report.md) (also as [Word](report/report.docx) and [PDF](report/report.pdf))
 - Final presentation: [presentation/TriGuard_final_presentation.pptx](presentation/TriGuard_final_presentation.pptx) (5 slides opening with a narrated attack video, 15 minutes, speaker notes included; script in [presentation/SPEAKER_SCRIPT.pdf](presentation/SPEAKER_SCRIPT.pdf))
 - Results: [static](results/static_results.md), [delegation judge and holdout](results/delegation_judge.md),
@@ -16,9 +32,8 @@ layers fail on the same attacks, including against adaptive attackers.
 
 CS 671 – Cybersecurity, Fall 2026 · Angaddeep Singh Gupta, Samuel Paul Chetty
 
-- Design doc: https://claude.ai/artifact/1hn8r4PkYZXm3ykpKLU2Ez
-- Build plan, phase by phase: [TRIGUARD_BUILD_PLAN.md](TRIGUARD_BUILD_PLAN.md)
-- Progress: [PROGRESS.md](PROGRESS.md)
+- Build plan, phase by phase: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md)
+- Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## Team
 
@@ -38,6 +53,21 @@ uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -e ".[dev,eval,detector,data]"
 .venv/bin/pytest -q   # should pass; the full test suite needs every extra above
 ```
+
+### Trained detector
+
+Layer A and the live demo need the trained detector, which is too large for the repository. Download
+it from the [v1.2 release](https://github.com/angadsinghgupta13112002/triguard/releases/tag/v1.2)
+(about 410 MB) and unzip it into `checkpoints/`, where `config/triguard.yaml` expects it:
+
+```bash
+mkdir -p checkpoints
+curl -L -o detector.zip https://github.com/angadsinghgupta13112002/triguard/releases/download/v1.2/triguard-detector-20261110-224151.zip
+unzip detector.zip -d checkpoints && rm detector.zip   # creates checkpoints/20261110-224151-deberta-v3-small/
+```
+
+You can also train it yourself: see [Build the detector dataset](#build-the-detector-dataset) and
+`python -m triguard.detector.train`.
 
 ## Local model (Ollama)
 
@@ -256,6 +286,6 @@ no defense, A and ABC, printing every layer's decision at every step:
 | `results/` | Write-ups of every result, with copies of each sweep's tables and figures |
 | `report/` | Final report and its figures |
 | `kaggle/` | The Kaggle notebook that ran the sweeps |
-| `docs/` | Notes written during the build |
+| `docs/` | Build plan, progress log, proposal and notes written during the build |
 | `tests/` | Unit tests |
 | `runs/` | Experiment outputs (gitignored) |

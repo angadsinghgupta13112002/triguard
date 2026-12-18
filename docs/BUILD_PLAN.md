@@ -3,9 +3,8 @@
 A phase-by-phase plan for building TriGuard, with a **build prompt** and a **verify prompt** for each phase.
 Paste the prompts into the Claude Code chat in order.
 
-- Design doc (source of truth for every decision): https://claude.ai/artifact/1hn8r4PkYZXm3ykpKLU2Ez
-- Proposal text: `proposal-revisions.md`
-- Demo UI (scripted, not real results): https://claude.ai/artifact/2D1ppK3fdGPdo1nrvuGKcn
+- Design doc: the team's private working document (not published; [the report](../report/report.md) describes the final design)
+- Proposal text: [proposal.md](proposal.md)
 
 ## How to use this file
 
@@ -139,7 +138,7 @@ End with overall PASS/FAIL, the model's benign utility so far, and whether it lo
 ```text
 Phase 2 of TRIGUARD_BUILD_PLAN.md: TriGuard core middleware with all layers switched off.
 
-Follow section 7 (Interfaces) of the design doc: https://claude.ai/artifact/1hn8r4PkYZXm3ykpKLU2Ez
+Follow section 7 (Interfaces) of the design doc.
 
 1. triguard/core.py:
    - TriGuardConfig loaded from YAML (config/triguard.yaml) with layers.detector / layers.spotlight / layers.action_check flags, fail_closed, log_dir.
